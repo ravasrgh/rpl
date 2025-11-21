@@ -43,7 +43,7 @@ class Aktivitas(BaseModel):
         """Populate object dari dictionary"""
         self.aktivitas_id = data.get('aktivitas_id')
         self.user_id = data.get('user_id')
-        self.jenis = data.get('aktivitas_id')
+        self.jenis = data.get('jenis')
         self.durasi = data.get('durasi')
         self.tanggal = data.get('tanggal')
         self.intensitas = data.get('intensitas')

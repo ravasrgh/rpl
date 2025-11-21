@@ -101,7 +101,7 @@ class RekomendasiEngine:
         
         return rekomendasi
     
-    def get_rekoemendasi_by_kategori(self, user_id: int, kategori: str) -> List[str]:
+    def get_rekomendasi_by_kategori(self, user_id: int, kategori: str) -> List[str]:
         """
         Get rekomendasi berdasarkan kategori tertentu
         

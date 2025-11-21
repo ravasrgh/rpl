@@ -63,7 +63,7 @@ class Target(BaseModel):
 
         # Validasi jenis target harus dari daftar yang valid
         jenis_valid = ['langkah', 'kalori', 'durasi_olahraga', 'berat_badan', 'jarak', 'waktu_tidur']
-        validator.validate_date_list(self.jenis_target, jenis_valid, "Jenis target")
+        validator.validate_in_list(self.jenis_target, jenis_valid, "Jenis target")
 
     # ========== Business Logic Methods ==========
 
