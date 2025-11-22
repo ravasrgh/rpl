@@ -1,0 +1,176 @@
+from typing import Optional, Dict, Any
+from ..models.target import Target
+from ..utils.validator import ValidationError
+from ..utils.helpers import trim_string, get_current_timestamp, safe_float
+from ..database import db_manager
+
+class TargetController():
+    def __init__(self, target_ui):
+        """ Butuh kode UI """
+        self.UI = target_ui 
+        self.target = Target()
+        self.db = db_manager
+
+    def simpanTarget(self, user_id: int, data: Target)  -> Optional[int]:
+        """
+        Menyimpan target baru.
+
+        Args:
+            user_id: ID user pemilik target.
+            data: Objek Target dari UI (jenis_target, nilai, dibuat_oleh).
+
+        Returns:
+            ID target baru jika sukses, None jika gagal.
+        """
+        data.jenis_target = trim_string(data.jenis_target).lower()
+        data.nilai = safe_float(data.nilai, default = None)
+        data.dibuat_oleh = trim_string(data.dibuat_oleh)
+
+        hasilValid = self.validasiTarget(data)
+        if hasilValid["isValid"] is False:
+            self.tampilkanError(hasilValid["message"])
+            return None
+        
+        adaDuplikat = self.target.get_by_user_and_jenis(user_id, data.jenis_target)
+        if adaDuplikat is not None:
+            self.tampilkanError("Target dengan jenis yang sama sudah aktif")
+            return None
+        
+        record = {
+            "user_id": user_id,
+            "jenis_target": data.jenis_target,
+            "nilai": data.nilai,
+            "dibuat_oleh": data.dibuat_oleh,
+            "created_at": get_current_timestamp(),
+        }
+
+        try:
+            target_id = self.target.insert(record)
+
+            if target_id is not None:
+                self.tampilkanSukses("Target berhasil disimpan")
+                return target_id
+            else:
+                self.tampilkanError("Gagal menyimpan target")
+                return None
+
+        except Exception:
+            self.tampilkanError("Gagal menyimpan target")
+            return None
+        
+    def ubahTarget(self, target_id: str, data: Target) -> bool:
+        """
+        Mengubah target yang sudah ada.
+
+        Args:
+            target_id: ID target yang akan diubah.
+            data: Objek Target berisi perubahan (boleh sebagian field).
+
+        Returns:
+            True jika update sukses, False jika gagal.
+        """    
+        targetLama = self.target.find_by_id(int(target_id))
+        if targetLama is None:
+            self.tampilkanError("Target tidak ditemukan")
+            return False
+
+        data.jenis_target = trim_string(data.jenis_target).lower()
+        data.nilai = safe_float(data.nilai, default= None)
+
+        perubahan: Dict[str, Any] = {}
+        if data.jenis_target != "":
+            perubahan["jenis_target"] = data.jenis_target
+        
+        if data.nilai is not None:
+            perubahan["nilai"] = data.nilai
+        
+        if len(perubahan) == 0:
+            self.tampilkanError("Tidak ada perubahan pada target")
+            return False
+
+        kandidat_jenis = perubahan.get("jenis_target", targetLama["jenis_target"])
+        kandidat_nilai = perubahan.get("nilai", targetLama["nilai"])
+
+        kandidat = self.target
+        kandidat.jenis_target = kandidat_jenis
+        kandidat.nilai = kandidat_nilai
+
+        hasilValid = self.validasiTarget(kandidat)
+        if hasilValid["isValid"] is False:
+            self.tampilkanError(hasilValid["message"])
+            return False
+
+        if "jenis_target" in perubahan and kandidat_jenis != targetLama["jenis_target"]:
+            adaBentrok = self.target.get_by_user_and_jenis(targetLama["user_id"], kandidat.jenis_target)
+            if adaBentrok is not None:
+                self.tampilkanError("Jenis target bertabrakan dengan target aktif lain")
+                return False
+        
+        try:
+            perubahan["updated_at"] = get_current_timestamp()
+            rows = self.target.update(int(target_id), perubahan)
+
+            if rows > 0:
+                self.tampilkanSukses("Target berhasil diperbarui")
+                return True
+            else:
+                self.tampilkanError("Tidak ada baris yang diperbarui")
+                return False
+
+        except Exception:
+            return False
+
+    def validasiTarget(self, data: Target) -> Dict[str, Any]:
+        """
+        Mengecek apakah data target valid.
+
+        Args:
+            data: Objek Target yang akan divalidasi.
+
+        Returns:
+            Dict:
+            {
+              "isValid": bool,
+              "message": str
+            }
+        """
+        jenis_target = trim_string(data.jenis_target).lower()
+        
+        if jenis_target is None or jenis_target == "":
+            return {"isValid": False, "message": "Jenis target wajib diisi"}
+        
+        if data.nilai is None:
+            return {"isValid": False, "message": "Nilai target wajib diisi"}
+        
+        if safe_float(data.nilai) < 0:
+            return {"isValid": False, "message": "Nilai target tidak boleh negatif"}
+        
+        jenisValid = {"langkah", "kalori", "durasi_olahraga", "berat_badan", "jarak", "waktu_tidur"}
+        if jenis_target not in jenisValid:
+            return {"isValid": False, "message":"Jenis target tidak didukung"}
+
+        return {"isValid": True, "message": "OK"}        
+
+    def tampilkanError(self, msg: str):
+        """
+        Menampilkan pesan error ke UI.
+
+        Args:
+            msg: Pesan error yang akan ditampilkan ke user.
+
+        Returns:
+            None
+        """
+        self.UI.tampilkanError(msg)
+
+    def tampilkanSukses(self, msg: str):
+        """
+        Menampilkan pesan sukses ke UI.
+
+        Args:
+            msg: Pesan sukses yang akan ditampilkan ke user.
+
+        Returns:
+            None
+        """
+        self.UI.tampilkanSukses(msg)
