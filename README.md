@@ -24,7 +24,7 @@ Healthy Buddy adalah aplikasi desktop untuk membantu pengguna memantau, mengelol
 
 ## Prasyarat
 - Python 3.10 atau lebih tinggi
-- PyQt6/Tkinter/Flet (Tergantung mana yang dipilih)
+- PyQt6
 - SQLite3
 
 ## Instalasi
