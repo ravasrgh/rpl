@@ -1,0 +1,16 @@
+# --- Python ---
+__pycache__/
+*.py[cod]
+*$py.class
+
+# --- Virtual Environment (jika ada) ---
+env/
+venv/
+.venv/
+
+# --- VS Code (Setting lokal editor tidak perlu di-upload) ---
+.vscode/
+
+# --- Sistem Operasi (File sampah OS) ---
+.DS_Store
+Thumbs.db

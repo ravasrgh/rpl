@@ -133,30 +133,16 @@ class SidebarNavigation(QWidget):
         layout.setContentsMargins(20, 25, 20, 15)
         
         # Logo icon
-        logo_path = r'img\logo.jpeg'
-        logo_label = QLabel()
-        logo_label.setAlignment(Qt.AlignmentFlag.AlignCenter)
-        pixmap = QPixmap(logo_path)
-        scaled_pixmap = pixmap.scaled(10, 10, Qt.AspectRatioMode.KeepAspectRatio, Qt.TransformationMode.SmoothTransformation)
-
-        if not pixmap.isNull():
-            target_width = 70
-            target_height = 70
-            
-            scaled_pixmap = pixmap.scaled(
-                target_width, 
-                target_height, 
-                Qt.AspectRatioMode.KeepAspectRatio, 
-                Qt.TransformationMode.SmoothTransformation
-            )
-            logo_label.setPixmap(scaled_pixmap)
-        else:
-            # Fallback text if image path is wrong
-            logo_label.setText("Logo")
-            logo_label.setStyleSheet("color: red; font-weight: bold;")
-
-        layout.addStretch()
+        logo_label = QLabel("🏃")
+        logo_label.setFont(QFont("Segoe UI Emoji", 24))
+        
+        # App name
+        name_label = QLabel("Healthy Buddy")
+        name_label.setFont(QFont("Segoe UI", 16, QFont.Weight.Bold))
+        name_label.setStyleSheet("color: #00BCD4;")
+        
         layout.addWidget(logo_label)
+        layout.addWidget(name_label)
         layout.addStretch()
         
         return header
