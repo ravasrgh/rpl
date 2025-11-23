@@ -7,7 +7,6 @@ from PyQt6.QtGui import QPixmap
 from PyQt6.QtCore import Qt 
 
 class RegisterUI(QWidget):
-    # Signal to switch to Login page
     switch_to_login = pyqtSignal()
 
     def __init__(self):
@@ -17,7 +16,16 @@ class RegisterUI(QWidget):
     def init_ui(self):
         self.setWindowTitle("Healthy Buddy - Register")
         self.resize(1024, 768)
-        self.setStyleSheet("background-color: #FFFFFF;")
+        self.setStyleSheet("""
+            QWidget {
+                background-color: #FFFFFF;
+                color: #000000;
+                font-family: 'Segoe UI', sans-serif;
+            }
+            QLabel {
+                color: #000000;
+            }
+        """)
 
         # Main Layout
         main_layout = QVBoxLayout(self)
@@ -44,18 +52,15 @@ class RegisterUI(QWidget):
         card_layout.setContentsMargins(40, 40, 40, 40)
 
        # 1. Header
-        logo_label = QLabel() # Text is not needed when using an image
+        logo_label = QLabel()
         logo_label.setAlignment(Qt.AlignmentFlag.AlignCenter)
         
-        image_path = r"IF2150-2025-K02-G08-Healthy-Buddy\img\dreamina-2025-11-11-1500-Logo for a desktop application, _Healthy....jpeg"
+        image_path = r"img\logo.jpeg"
         pixmap = QPixmap(image_path)
-        # 2. (Optional) Resize the image if it is too big
-        # This scales it to 100x100 pixels while keeping the aspect ratio
         if not pixmap.isNull():
-            pixmap = pixmap.scaled(200, 200, Qt.AspectRatioMode.KeepAspectRatio, Qt.TransformationMode.SmoothTransformation)
+            pixmap = pixmap.scaled(100, 100, Qt.AspectRatioMode.KeepAspectRatio, Qt.TransformationMode.SmoothTransformation)
             logo_label.setPixmap(pixmap)
         else:
-            # Fallback text if image fails to load
             logo_label.setText("Logo Not Found")
 
         logo_label.setStyleSheet("margin-bottom: 1px; border: none;")
@@ -67,7 +72,7 @@ class RegisterUI(QWidget):
         card_layout.addWidget(logo_label)
         card_layout.addWidget(subtitle_label)
 
-        # 2. Form Inputs (Helper function to create inputs to reduce code repetition)
+        # 2. Form Inputs
         def create_input(label_text, is_password=False):
             lbl = QLabel(label_text)
             lbl.setStyleSheet("font-weight: bold; font-size: 14px; color: #000000; border: none; margin-top: 5px;")

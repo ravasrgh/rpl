@@ -16,13 +16,20 @@ class LoginUI(QWidget):
     def init_ui(self):
         self.setWindowTitle("Healthy Buddy - Login")
         self.resize(1024, 768)
-        self.setStyleSheet("background-color: #FFFFFF;")
-
-        # Main Layout (Centered)
+        self.setStyleSheet("""
+            QWidget {
+                background-color: #FFFFFF;
+                color: #000000;
+                font-family: 'Segoe UI', sans-serif;
+            }
+            QLabel {
+                color: #000000;
+            }
+        """)
+        # Main Layout
         main_layout = QVBoxLayout(self)
         main_layout.setContentsMargins(0, 0, 0, 0)
         
-        # Spacer to push card to center vertically
         main_layout.addItem(QSpacerItem(20, 40, QSizePolicy.Policy.Minimum, QSizePolicy.Policy.Expanding))
 
         # Center Card Container
@@ -45,24 +52,16 @@ class LoginUI(QWidget):
         card_layout.setContentsMargins(40, 40, 40, 40)
 
         # 1. Logo & Title
-        image_path = r"IF2150-2025-K02-G08-Healthy-Buddy\img\dreamina-2025-11-11-1500-Logo for a desktop application, _Healthy....jpeg"
+        image_path = r'img\logo.jpeg'
         
-        # Create a QLabel to hold the image
         logo_label = QLabel()
         logo_label.setAlignment(Qt.AlignmentFlag.AlignCenter)
-        # Remove border from the label so it looks clean
         logo_label.setStyleSheet("border: none; margin-bottom: 1px;")
-
-        # Load the image into a QPixmap
         pixmap = QPixmap(image_path)
-
-        # Check if image loaded successfully
         if not pixmap.isNull():
-            # Optional: Scale image to fit (e.g., 100x100) so it doesn't break the layout
             scaled_pixmap = pixmap.scaled(150, 150, Qt.AspectRatioMode.KeepAspectRatio, Qt.TransformationMode.SmoothTransformation)
             logo_label.setPixmap(scaled_pixmap)
         else:
-            # Fallback text if image path is wrong
             logo_label.setText("Logo Not Found")
             logo_label.setStyleSheet("color: red; font-weight: bold;")
         
@@ -70,8 +69,7 @@ class LoginUI(QWidget):
         subtitle_label = QLabel("Masuk untuk memulai hidup sehatmu!")
         subtitle_label.setAlignment(Qt.AlignmentFlag.AlignCenter)
         subtitle_label.setStyleSheet("font-size: 12px; color: #666666; margin-bottom: 10px; border: none;")
-
-        # Add the LABEL (not the pixmap) to the layout
+        
         card_layout.addWidget(logo_label)
         card_layout.addWidget(subtitle_label)
 
