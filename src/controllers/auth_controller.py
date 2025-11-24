@@ -16,12 +16,12 @@ class AuthControll:
         self.current_user: Optional[User] = None
         self.current_token: Optional[str] = None
 
-        self.root = QWidget()
+        self.main_window = QWidget()
         self.stack = QStackedWidget()
         self.stack.addWidget(self.login_ui)
         self.stack.addWidget(self.register_ui)
 
-        layout = QVBoxLayout(self.root)
+        layout = QVBoxLayout(self.main_window)
         layout.setContentsMargins(0, 0, 0, 0)
         layout.addWidget(self.stack)
 
@@ -34,7 +34,7 @@ class AuthControll:
 
     def show(self):
         """ Menampilkan UI """
-        self.root.show()
+        self.main_window.show()
 
     def _register(self):
         """Pindah ke halaman register dan reset form."""
@@ -150,7 +150,9 @@ class AuthControll:
             self.login_ui.input_pass.clear()
 
     def tampilkanError(self, msg: str):
-        QMessageBox.critical(self.root, "Error", msg)
+        """ Menampilkan pesan Error ke UI """
+        QMessageBox.critical(self.main_window, "Error", msg)
 
     def tampilkanSukses(self, msg: str):
-        QMessageBox.information(self.root, "Sukses", msg)
+        """ Menampilkan pesan Sukses ke UI """
+        QMessageBox.information(self.main_window, "Sukses", msg)

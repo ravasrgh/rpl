@@ -1,4 +1,5 @@
 from typing import Dict, Any, List, Optional
+from PyQt6.QtWidgets import QMessageBox
 from ..models.rekomendasi_engine import RekomendasiEngine
 from ..database import db_manager
 
@@ -22,7 +23,12 @@ class RekomendasiController:
             self.tampilkanError("Data kesehatan belum lengkap")
             return []
 
-        rekomendasi = self.engine.generate_rekomendasi(user_id)
+        try:
+            rekomendasi = self.engine.generate_rekomendasi(user_id)
+        except Exception as e:
+            self.tampilkanError(f"Gagal generate rekomendasi: {e}")
+            return []
+        
         self.tampilkanSukses("Rekomendasi berhasil dihasilkan")
         return rekomendasi
 
@@ -61,16 +67,12 @@ class RekomendasiController:
         return True
 
     def tampilkanError(self, msg: str):
-        """
-        Menampilkan pesan error ke UI.
-        """
-        self.UI.tampilkanError(msg)
+        """ Menampilkan pesan Error ke UI """
+        QMessageBox.critical(self.UI, "Error", msg)
 
     def tampilkanSukses(self, msg: str):
-        """
-        Menampilkan pesan sukses ke UI.
-        """
-        self.UI.tampilkanSukses(msg)
+        """ Menampilkan pesan Sukses ke UI """
+        QMessageBox.information(self.UI, "Sukses", msg)
 
     def getKategoriByTeks(self, teks: str) -> str:
         t = teks.lower()
@@ -89,7 +91,7 @@ class RekomendasiController:
 
     def applyRekomendasiToUI(self, user_id: int):
         rekom_list = self.getRekomendasi(user_id)
-        cards = self.make_cards(rekom_list)
+        cards = self.makeCards(rekom_list)
         if hasattr(self.UI, "update_recommendations"):
             self.UI.update_recommendations(cards)
         return rekom_list

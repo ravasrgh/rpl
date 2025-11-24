@@ -153,7 +153,7 @@ class NotifikasiUI(QWidget):
         title_container.setSpacing(4)
 
         title = QLabel("Notifikasi")
-        title.setFont(QFont("Segoe UI", 32, QFont.Weight.Bold))
+        title.setFont(QFont("Segoe UI", 26, QFont.Weight.Bold))
         title.setStyleSheet("color: #212121;")
         title_container.addWidget(title)
 

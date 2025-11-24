@@ -26,8 +26,8 @@ class NavigationButton(QPushButton):
     def setup_ui(self):
         # Text dengan emoji di depan
         self.setText(f"{self.icon_text}  {self.text}")
-        self.setFont(QFont("Segoe UI", 11, QFont.Weight.Medium))
-        self.setMinimumHeight(44)
+        self.setFont(QFont("Segoe UI", 10, QFont.Weight.Medium))
+        self.setMinimumHeight(38)
         self.setCursor(Qt.CursorShape.PointingHandCursor)
         # Supaya teks tidak menempel ke tepi
         self.setStyleSheet("text-align: left; padding-left: 18px;")
@@ -137,7 +137,7 @@ class SidebarNavigation(QWidget):
         # Logout
         logout_container = QFrame()
         logout_layout = QVBoxLayout(logout_container)
-        logout_layout.setContentsMargins(18, 12, 18, 18)
+        logout_layout.setContentsMargins(18, 8, 18, 12)
         logout_btn = self.create_logout_button()
         logout_layout.addWidget(logout_btn)
         main_layout.addWidget(logout_container)
@@ -149,16 +149,16 @@ class SidebarNavigation(QWidget):
         header = QFrame()
         header.setStyleSheet("border: none;")
         layout = QHBoxLayout(header)
-        layout.setContentsMargins(18, 20, 18, 8)
+        layout.setContentsMargins(18, 14, 18, 4)
         layout.setSpacing(10)
 
         logo_label = QLabel()
-        pixmap = QPixmap("img/logo_program.png")
+        pixmap = QPixmap("img/logo_program3.png")
         pixmap = pixmap.scaled(42, 42, Qt.AspectRatioMode.KeepAspectRatio, Qt.TransformationMode.SmoothTransformation)
         logo_label.setPixmap(pixmap)
 
         name_label = QLabel("Healthy Buddy")
-        name_label.setFont(QFont("Segoe UI Semibold", 16))
+        name_label.setFont(QFont("Segoe UI Semibold", 14))
         name_label.setStyleSheet("color: #003366;")   # Biru navy
 
         layout.addWidget(logo_label)
@@ -177,40 +177,49 @@ class SidebarNavigation(QWidget):
             }
         """)
         layout = QVBoxLayout(profile_frame)
-        layout.setContentsMargins(18, 8, 18, 16)
+        
+        # Margin kiri/kanan disamakan agar area tengah seimbang
+        layout.setContentsMargins(0, 4, 0, 10) 
         layout.setSpacing(10)
-        layout.setAlignment(Qt.AlignmentFlag.AlignCenter)
+        
+        # Set alignment layout ke tengah
+        layout.setAlignment(Qt.AlignmentFlag.AlignHCenter)
 
-        # Foto bundar
+        # --- FOTO BUNDAR ---
         photo_frame = QFrame()
-        photo_frame.setFixedSize(80, 80)
+        photo_frame.setFixedSize(70, 70)
+        
+        # Ubah border-radius jadi 35px (setengah dari 70) agar bulat sempurna
         photo_frame.setStyleSheet("""
             QFrame {
                 background-color: #E3F2FD;
-                border-radius: 40px;
-                border: 2px solid #2196F3;
+                border-radius: 35px; 
+                border: 1px solid #2196F3;
             }
         """)
         photo_layout = QVBoxLayout(photo_frame)
         photo_layout.setContentsMargins(0, 0, 0, 0)
         icon = QLabel("👤")
-        icon.setFont(QFont("Segoe UI Emoji", 32))
+        icon.setFont(QFont("Segoe UI Emoji", 28))
         icon.setAlignment(Qt.AlignmentFlag.AlignCenter)
         photo_layout.addWidget(icon)
 
-        layout.addWidget(photo_frame)
+        # Tambahkan photo_frame ke layout dengan flag AlignCenter
+        layout.addWidget(photo_frame, 0, Qt.AlignmentFlag.AlignHCenter)
 
+        # --- TOMBOL VIEW PROFILE ---
         view_profile_btn = QPushButton("View Profile")
         view_profile_btn.setFont(QFont("Segoe UI", 9, QFont.Weight.DemiBold))
         view_profile_btn.setCursor(Qt.CursorShape.PointingHandCursor)
-        view_profile_btn.setFixedHeight(30)
+        view_profile_btn.setFixedHeight(32)
+        view_profile_btn.setFixedWidth(110)
         view_profile_btn.setStyleSheet("""
             QPushButton {
                 background-color: #212121;
                 color: #FFFFFF;
                 border: none;
                 border-radius: 14px;
-                padding: 4px 18px;
+                padding: 4px 0px; /* Padding kiri-kanan 0 agar teks auto-center */
             }
             QPushButton:hover {
                 background-color: #424242;
@@ -220,7 +229,9 @@ class SidebarNavigation(QWidget):
             }
         """)
         view_profile_btn.clicked.connect(self.profile_clicked.emit)
-        layout.addWidget(view_profile_btn)
+        
+        # Tambahkan tombol ke layout dengan flag AlignCenter
+        layout.addWidget(view_profile_btn, 0, Qt.AlignmentFlag.AlignHCenter)
 
         return profile_frame
 
@@ -261,8 +272,8 @@ class SidebarNavigation(QWidget):
         library_frame = QFrame()
         library_frame.setStyleSheet("border: none;")
         layout = QVBoxLayout(library_frame)
-        layout.setContentsMargins(18, 12, 18, 4)
-        layout.setSpacing(8)
+        layout.setContentsMargins(18, 6, 18, 4)
+        layout.setSpacing(6)
 
         section_label = QLabel("Library")
         section_label.setFont(QFont("Segoe UI", 9, QFont.Weight.Bold))
@@ -288,7 +299,7 @@ class SidebarNavigation(QWidget):
         logout_btn = QPushButton("⚡ Logout")
         logout_btn.setFont(QFont("Segoe UI", 10, QFont.Weight.Bold))
         logout_btn.setCursor(Qt.CursorShape.PointingHandCursor)
-        logout_btn.setFixedHeight(40)
+        logout_btn.setFixedHeight(34)
         logout_btn.setStyleSheet("""
             QPushButton {
                 background-color: #FF7043;

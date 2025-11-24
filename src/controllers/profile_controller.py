@@ -1,4 +1,5 @@
 from ..database import db_manager
+from PyQt6.QtWidgets import QMessageBox
 from ..utils.helpers import trim_string, safe_float, safe_int
 from ..models.profile_kesehatan import ProfileKesehatan
 from ..utils.validator import validator, ValidationError
@@ -9,6 +10,23 @@ class ProfileController():
         self.db = db_manager
         self.UI = profile_ui
         self.profile = ProfileKesehatan()
+
+    def simpanDariUI(self, user_id: int, ui_data: Dict[str, Any]) -> bool:
+        data = {
+            "usia": ui_data.get("age"),
+            "tinggi_badan": ui_data.get("height"),
+            "berat_badan": ui_data.get("weight"),
+            "jenis_kelamin": ui_data.get("gender"),
+            "riwayat_penyakit": ui_data.get("history"),
+            "alergi": ui_data.get("alergi"),
+            "preferensi_olahraga": None,
+            "waktu_tidur": None,
+        }
+
+        existing = self.profile.find_by_user_id(user_id)
+        if existing:
+            return self.updateProfile(user_id, data)
+        return self.simpanProfile(user_id, data)
 
     def simpanProfile(self, user_id: int, data: Dict[str, Any]) -> bool:
         """ Menyimpan profil kesehatan baru untuk user yang belum memiliki profil. Melakukan validasi sebelum menyimpan """
@@ -127,6 +145,10 @@ class ProfileController():
             self.tampilkanError(str(e))
             return False
 
+        if not changes:
+            self.tampilkanError("Tidak ada perubahan profil")
+            return False
+        
         try:
             update = self.profile.update(profile_id, changes)
             if update > 0:
@@ -134,18 +156,16 @@ class ProfileController():
                 return True
             else:
                 self.tampilkanError("Gagal memperbarui profile")
+                return False
+
         except Exception as e:
             self.tampilkanError(f"Gagal memperbarui profile {e}")
             return False
         
     def tampilkanError(self, msg: str):
-        """
-        Menampilkan pesan error ke UI.
-        """
-        self.UI.tampilkanError(msg)
+        """ Menampilkan pesan Error ke UI """
+        QMessageBox.critical(self.UI, "Error", msg)
 
     def tampilkanSukses(self, msg: str):
-        """
-        Menampilkan pesan sukses ke UI.
-        """
-        self.UI.tampilkanSukses(msg)
+        """ Menampilkan pesan Sukses ke UI """
+        QMessageBox.information(self.UI, "Sukses", msg)

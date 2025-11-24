@@ -3,7 +3,7 @@ from PyQt6.QtWidgets import (QApplication, QWidget, QVBoxLayout, QLabel,
                              QHBoxLayout, QScrollArea, QFrame, QGridLayout, QProgressBar)
 from PyQt6.QtCore import Qt
 # Import the separate sidebar file
-from sidebar_ui import SidebarNavigation as Sidebar
+from PyQt6.QtGui import QFont
 
 class DashboardUI(QWidget):
     def __init__(self):
@@ -34,11 +34,6 @@ class DashboardUI(QWidget):
         self.main_layout.setContentsMargins(0, 0, 0, 0)
         self.main_layout.setSpacing(0)
 
-        # 1. Add Sidebar
-        self.sidebar = Sidebar()
-        self.sidebar.set_active_menu("Dashboard")
-        self.main_layout.addWidget(self.sidebar)
-
         # 2. Scrollable Content Area
         self.setup_content_area()
         
@@ -46,7 +41,33 @@ class DashboardUI(QWidget):
         """Mengatur area konten utama yang bisa discroll"""
         scroll_area = QScrollArea()
         scroll_area.setWidgetResizable(True)
-        scroll_area.setStyleSheet("border: none;")
+        scroll_area.setFrameShape(QFrame.Shape.NoFrame)
+
+        # >>> tambahkan ini <<<
+        scroll_area.setStyleSheet("""
+            QScrollArea {
+                border: none;
+                background-color: transparent;
+            }
+            QScrollBar:vertical {
+                width: 10px;
+                background: #E0E0E0;
+                border-radius: 5px;
+            }
+            QScrollBar::handle:vertical {
+                background: #2196F3;
+                border-radius: 5px;
+                min-height: 30px;
+            }
+            QScrollBar::handle:vertical:hover {
+                background: #1976D2;
+            }
+            QScrollBar::add-line:vertical,
+            QScrollBar::sub-line:vertical {
+                height: 0;
+            }
+        """)
+
         
         content_widget = QWidget()
         content_widget.setStyleSheet("background-color: #FAFAFA;") # Sedikit abu-abu agar kartu terlihat menonjol
@@ -57,7 +78,8 @@ class DashboardUI(QWidget):
 
         # --- A. Header Section ---
         self.lbl_title = QLabel("Dashboard")
-        self.lbl_title.setStyleSheet("font-size: 24px; font-weight: bold; color: #212121;")
+        self.lbl_title.setFont(QFont("Segoe UI", 26, QFont.Weight.Bold))
+        self.lbl_title.setStyleSheet("color: #212121;")
         self.content_layout.addWidget(self.lbl_title)
 
         # --- B. Welcome Banner ---

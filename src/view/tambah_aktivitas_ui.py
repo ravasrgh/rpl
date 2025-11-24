@@ -27,11 +27,6 @@ class TambahAktivitasUI(QWidget):
         main_layout.setContentsMargins(0, 0, 0, 0)
         main_layout.setSpacing(0)
 
-        # 1. Sidebar
-        self.sidebar = Sidebar()
-        self.sidebar.set_active_menu("Aktivitas")
-        main_layout.addWidget(self.sidebar)
-
         # 2. Content
         self.setup_content_area()
         main_layout.addWidget(self.scroll_area)

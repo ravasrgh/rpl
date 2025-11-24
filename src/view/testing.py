@@ -183,29 +183,33 @@ class IntegratedUITester(QMainWindow):
             self.register_ui.switch_to_login.connect(lambda: self.navigate_to('login'))
             self.stacked_widget.addWidget(self.register_ui)
             
-            # 3. Dashboard UI (has sidebar)
-            self.dashboard_ui = DashboardUI()
-            self.setup_sidebar_connections(self.dashboard_ui)
+            # 3. Dashboard UI (wrap dengan sidebar)
+            dashboard_ui = DashboardUI()
+            self.dashboard_ui_wrapper = self.create_ui_with_sidebar(dashboard_ui)
+            self.dashboard_ui = dashboard_ui  # simpan referensi inner widget
+
+            # Inisialisasi data dashboard
             self.dashboard_ui.set_user_name("Test User")
             self.dashboard_ui.update_steps(7500, 10000)
             self.dashboard_ui.update_water(1800, 2500)
             self.dashboard_ui.update_sleep(7, 8)
             self.dashboard_ui.update_calories(450, 600)
-            self.stacked_widget.addWidget(self.dashboard_ui)
+
+            self.stacked_widget.addWidget(self.dashboard_ui_wrapper)
             
-            # 4. Aktivitas UI (has sidebar)
-            self.aktivitas_ui = AktivitasUI()
-            self.setup_sidebar_connections(self.aktivitas_ui)
-            self.aktivitas_ui.btn_add.clicked.connect(lambda: self.navigate_to('tambah_aktivitas'))
+            # 4. Aktivitas UI (wrap dengan sidebar)
+            aktivitas_ui = AktivitasUI()
+            aktivitas_ui.btn_tambah.clicked.connect(lambda: self.navigate_to('tambah_aktivitas'))
+            self.aktivitas_ui_wrapper = self.create_ui_with_sidebar(aktivitas_ui)
+            self.aktivitas_ui = aktivitas_ui
             self.setup_aktivitas_data()
-            self.stacked_widget.addWidget(self.aktivitas_ui)
+            self.stacked_widget.addWidget(self.aktivitas_ui_wrapper)  
             
-            # 5. Tambah Aktivitas UI (has sidebar)
-            self.tambah_aktivitas_ui = TambahAktivitasUI()
-            self.setup_sidebar_connections(self.tambah_aktivitas_ui)
-            self.tambah_aktivitas_ui.btn_save.clicked.connect(self.handle_save_activity)
-            self.tambah_aktivitas_ui.btn_back.clicked.connect(lambda: self.navigate_to('aktivitas'))
-            self.stacked_widget.addWidget(self.tambah_aktivitas_ui)
+            # 5. Tambah Aktivitas UI (wrap dengan sidebar)
+            tambah_aktivitas_ui = TambahAktivitasUI()
+            self.tambah_aktivitas_ui_wrapper = self.create_ui_with_sidebar(tambah_aktivitas_ui)
+            self.tambah_aktivitas_ui = tambah_aktivitas_ui
+            self.stacked_widget.addWidget(self.tambah_aktivitas_ui_wrapper)  
             
             # 6. Progress UI (wrap dengan sidebar)
             self.progress_ui_wrapper = self.create_ui_with_sidebar(ProgressUI())
@@ -238,13 +242,14 @@ class IntegratedUITester(QMainWindow):
             self.mentor_ui_wrapper = self.create_ui_with_sidebar(mentor_ui)
             self.daftar_mentor_ui = mentor_ui
             self.stacked_widget.addWidget(self.mentor_ui_wrapper)
-            
-            # 11. Profile UI (has sidebar)
-            self.profile_ui = ProfileUI()
-            self.setup_sidebar_connections(self.profile_ui)
-            self.profile_ui.btn_save.clicked.connect(self.handle_save_profile)
+                        
+            # 11. Profile UI (wrap dengan sidebar)
+            profile_ui = ProfileUI()
+            profile_ui.btn_save.clicked.connect(self.handle_save_profile)
+            self.profile_ui_wrapper = self.create_ui_with_sidebar(profile_ui)
+            self.profile_ui = profile_ui
             self.setup_profile_data()
-            self.stacked_widget.addWidget(self.profile_ui)
+            self.stacked_widget.addWidget(self.profile_ui_wrapper)  
             
             # 12. Notifikasi UI (wrap dengan sidebar)
             notifikasi_ui = NotifikasiUI()
@@ -396,17 +401,19 @@ class IntegratedUITester(QMainWindow):
         
         menu_name = menu_mapping.get(ui_name, 'Dashboard')
         
-        # Update sidebar untuk UI yang memiliki sidebar built-in
-        if ui_name == 'dashboard':
-            self.dashboard_ui.sidebar.set_active_menu(menu_name)
-        elif ui_name == 'aktivitas':
-            self.aktivitas_ui.sidebar.set_active_menu(menu_name)
-        elif ui_name == 'tambah_aktivitas':
-            self.tambah_aktivitas_ui.sidebar.set_active_menu(menu_name)
-        elif ui_name == 'profile':
-            self.profile_ui.sidebar.set_active_menu(menu_name)
-        
         # Update sidebar untuk UI dengan wrapper
+        if ui_name == 'dashboard':
+            if hasattr(self.dashboard_ui_wrapper, 'sidebar'):
+                self.dashboard_ui_wrapper.sidebar.set_active_menu(menu_name)
+        elif ui_name == 'aktivitas':
+            if hasattr(self.aktivitas_ui_wrapper, 'sidebar'):
+                self.aktivitas_ui_wrapper.sidebar.set_active_menu(menu_name)
+        elif ui_name == 'tambah_aktivitas':
+            if hasattr(self.tambah_aktivitas_ui_wrapper, 'sidebar'):
+                self.tambah_aktivitas_ui_wrapper.sidebar.set_active_menu(menu_name)
+        elif ui_name == 'profile':
+            if hasattr(self.profile_ui_wrapper, 'sidebar'):
+                self.profile_ui_wrapper.sidebar.set_active_menu(menu_name)
         elif ui_name == 'progress':
             if hasattr(self.progress_ui_wrapper, 'sidebar'):
                 self.progress_ui_wrapper.sidebar.set_active_menu(menu_name)

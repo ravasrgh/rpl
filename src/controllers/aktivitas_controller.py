@@ -15,25 +15,24 @@ class AktivitasController:
         self._setup_stack()
 
     def _setup_stack(self):
-        root_layout = self.UI.layout()  
-        self.list_page = root_layout.itemAt(1).widget()
+        main_window_layout = self.UI.layout()  
+        self.list_page = main_window_layout.itemAt(1).widget()
         self.stack = QStackedWidget()
         self.stack.addWidget(self.list_page)
         self.form_page = TambahAktivitasUI()
 
-        if hasattr(self.form_page, "sidebar"):
-            self.form_page.sidebar.setVisible(False)
+        self.form_page.sidebar.setVisible(False)
 
         self.stack.addWidget(self.form_page)
 
-        root_layout.removeWidget(self.list_page)
-        root_layout.addWidget(self.stack)
+        main_window_layout.removeWidget(self.list_page)
+        main_window_layout.addWidget(self.stack)
 
         if hasattr(self.UI, "btn_add"):
             self.UI.btn_add.clicked.connect(self.bukaFormTambah)
 
         if hasattr(self.form_page, "btn_save"):
-            self.form_page.btn_save.clicked.connect( lambda: self.catatAktivitas(self.user_id))
+            self.form_page.btn_save.clicked.connect(lambda: self.catatAktivitas(self.user_id))
 
         if hasattr(self.form_page, "btn_back"):
             self.form_page.btn_back.clicked.connect(self.kembaliKeList)
@@ -126,7 +125,7 @@ class AktivitasController:
         self.tampilkanSukses("Pencatatan aktivitas dibatalkan")
 
     def refresh_list(self):
-        """Ambil data aktivitas dari DB dan isi ke AktivitasUI."""
+        """ Ambil data aktivitas dari DB dan isi ke AktivitasUI """
         if not self.user_id:
             return
 
