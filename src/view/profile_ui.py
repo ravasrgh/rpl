@@ -50,10 +50,6 @@ class ProfileUI(QWidget):
         main_layout.setContentsMargins(0, 0, 0, 0)
         main_layout.setSpacing(0)
 
-        # Sidebar tetap di kiri
-        self.sidebar = Sidebar()
-        self.sidebar.set_active_menu("Profile")
-        main_layout.addWidget(self.sidebar)
 
         # Area konten dalam satu QScrollArea
         self.setup_content_area()

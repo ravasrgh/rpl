@@ -206,7 +206,7 @@ class RekomendasiUI(QWidget):
 
         # ---------- Header ----------
         header = QLabel("Rekomendasi")
-        header.setFont(QFont("Segoe UI", 32, QFont.Weight.Bold))
+        header.setFont(QFont("Segoe UI", 26, QFont.Weight.Bold))
         header.setStyleSheet("color: #212121;")
         main_layout.addWidget(header)
 

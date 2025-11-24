@@ -3,7 +3,7 @@ from PyQt6.QtWidgets import (QApplication, QWidget, QVBoxLayout, QLabel,
                              QHBoxLayout, QScrollArea, QFrame, QGridLayout, QProgressBar)
 from PyQt6.QtCore import Qt
 # Import the separate sidebar file
-from sidebar_ui import SidebarNavigation as Sidebar
+from PyQt6.QtGui import QFont
 
 class DashboardUI(QWidget):
     def __init__(self):
@@ -33,11 +33,6 @@ class DashboardUI(QWidget):
         self.main_layout = QHBoxLayout(self)
         self.main_layout.setContentsMargins(0, 0, 0, 0)
         self.main_layout.setSpacing(0)
-
-        # 1. Add Sidebar
-        self.sidebar = Sidebar()
-        self.sidebar.set_active_menu("Dashboard")
-        self.main_layout.addWidget(self.sidebar)
 
         # 2. Scrollable Content Area
         self.setup_content_area()
@@ -83,7 +78,8 @@ class DashboardUI(QWidget):
 
         # --- A. Header Section ---
         self.lbl_title = QLabel("Dashboard")
-        self.lbl_title.setStyleSheet("font-size: 24px; font-weight: bold; color: #212121;")
+        self.lbl_title.setFont(QFont("Segoe UI", 26, QFont.Weight.Bold))
+        self.lbl_title.setStyleSheet("color: #212121;")
         self.content_layout.addWidget(self.lbl_title)
 
         # --- B. Welcome Banner ---
