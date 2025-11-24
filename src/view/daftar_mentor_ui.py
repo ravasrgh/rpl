@@ -324,6 +324,36 @@ class DaftarMentorUI(QWidget):
         scroll = QScrollArea()
         scroll.setWidgetResizable(True)
         scroll.setFrameShape(QFrame.Shape.NoFrame)
+
+        # samakan style scrollbar dengan halaman UI lain
+        scroll.setStyleSheet("""
+            QScrollArea {
+                border: none;
+                background-color: transparent;
+            }
+            QScrollBar:vertical {
+                width: 10px;
+                background: #E0E0E0;
+                border-radius: 5px;
+            }
+            QScrollBar::handle:vertical {
+                background: #2196F3;
+                border-radius: 5px;
+                min-height: 30px;
+            }
+            QScrollBar::handle:vertical:hover {
+                background: #1976D2;
+            }
+            QScrollBar::add-line:vertical,
+            QScrollBar::sub-line:vertical {
+                height: 0;
+            }
+            /* horizontal scrollbar disembunyikan */
+            QScrollBar:horizontal {
+                height: 0;
+            }
+        """)
+
         root_layout.addWidget(scroll)
 
         content = QWidget()

@@ -46,7 +46,33 @@ class DashboardUI(QWidget):
         """Mengatur area konten utama yang bisa discroll"""
         scroll_area = QScrollArea()
         scroll_area.setWidgetResizable(True)
-        scroll_area.setStyleSheet("border: none;")
+        scroll_area.setFrameShape(QFrame.Shape.NoFrame)
+
+        # >>> tambahkan ini <<<
+        scroll_area.setStyleSheet("""
+            QScrollArea {
+                border: none;
+                background-color: transparent;
+            }
+            QScrollBar:vertical {
+                width: 10px;
+                background: #E0E0E0;
+                border-radius: 5px;
+            }
+            QScrollBar::handle:vertical {
+                background: #2196F3;
+                border-radius: 5px;
+                min-height: 30px;
+            }
+            QScrollBar::handle:vertical:hover {
+                background: #1976D2;
+            }
+            QScrollBar::add-line:vertical,
+            QScrollBar::sub-line:vertical {
+                height: 0;
+            }
+        """)
+
         
         content_widget = QWidget()
         content_widget.setStyleSheet("background-color: #FAFAFA;") # Sedikit abu-abu agar kartu terlihat menonjol

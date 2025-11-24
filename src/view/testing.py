@@ -196,7 +196,7 @@ class IntegratedUITester(QMainWindow):
             # 4. Aktivitas UI (has sidebar)
             self.aktivitas_ui = AktivitasUI()
             self.setup_sidebar_connections(self.aktivitas_ui)
-            self.aktivitas_ui.btn_add.clicked.connect(lambda: self.navigate_to('tambah_aktivitas'))
+            self.aktivitas_ui.btn_tambah.clicked.connect(lambda: self.navigate_to('tambah_aktivitas'))
             self.setup_aktivitas_data()
             self.stacked_widget.addWidget(self.aktivitas_ui)
             
