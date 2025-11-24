@@ -1,63 +1,53 @@
-""" Implementation of MentorController from DPPL2 """
-""" Temporary, testing kalau UI and model udah jadi """
-
 from ..database.db_manager import db_manager
-from typing import Dict, Any, List, Optional
+from typing import Dict, Any, List
+from ..models.mentor import Mentor
+from ..models.user import User
 
 class MentorController():
     def __init__(self, mentor_ui):
-        """ Butuh kode UI and Model """
         self.UI = mentor_ui
         self.db = db_manager
+        self.mentor = Mentor()
+        self.user = User()
 
     def ambilDataUser(self, user_id: int):
         """ Mengambil data pengguna untuk kebutuha mentor """
-        query = """
-                SELECT * FROM users WHERE user_id = ?
-        """
-
-        result = self.db.execute_query(query, (user_id,), fetch_one=True)
-        if result is None:
+        user = self.user.find_by_id(user_id)
+        if not user:
             self.tampilkanError("Data pengguna tidak ditemukan")
             return None
         
-        return None
+        return user
 
     def tampilkanProgress(self, user_id: int):
         """ Menampilkan progress pengguna kepada mentor """
-        query = """ SELECT tanggal, durasi, kalori, catatan,
+        query = """ SELECT tanggal, durasi, kalori, catatan
                     FROM progress_data
                     WHERE user_id = ?
                 """
 
-        data = self.db.execute_query(query, (user_id, ), fetch_one= True)
-        if data is None:
+        data = self.db.execute_query(query, (user_id, ))
+        if not data:
             self.tampilkanError("Belum ada progress untuk pengguna ini")
-            return None
+            return []
 
-        self.UI.tampilkanProgress(data)
         self.tampilkanSukses("Data progress berhasil ditampilkan")
+        return data
 
     def ambilDataMentor(self, mentor_id: int) -> List[Dict[str, Any]]:
         """ Mengambil data mentor """
-        query = """ SELECT mentor_id, spesialisasi
-                    FROM mentor
-                """
-        list = self.db.execute_query(query, (mentor_id, ), fetch_one = True)
+        list = self.mentor.get_all_with_details()
+        if not list:
+            self.tampilkanError("Belum ada mentor terdaftar")
+            return []
         return list
     
     def filterMentor(self, spesialisasi: str) -> List[Dict[str, Any]]:
         """ Menyaring daftar mentor berdasarkan sepsialisasinya """
-        query = """ SELECT mentor_id, spesialisasi
-                    FROM mentor
-                    WHERE spesialisasi = ?
-                """
-        
-        list = self.db.execute_query(query, (spesialisasi, ))
-        if list is None:
+        list = self.mentor.filter_by_spesialisasi(spesialisasi)
+        if not list:
             self.tampilkanError("Tidak ada mentor dengan spesialisasi tersebut")
-        else:
-            self.UI.tampilkanDaftarMentor(list)
+            return []
 
         return list
 

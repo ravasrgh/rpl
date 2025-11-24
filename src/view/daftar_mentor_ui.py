@@ -1,35 +1,76 @@
-from PyQt6.QtWidgets import (QWidget, QVBoxLayout, QHBoxLayout, QLabel, 
-                             QPushButton, QLineEdit, QTableWidget, QTableWidgetItem, 
-                             QHeaderView, QCheckBox, QFrame, QComboBox, QDialog, 
-                             QDialogButtonBox, QFormLayout)
+from PyQt6.QtWidgets import (
+    QWidget, QVBoxLayout, QHBoxLayout, QLabel,
+    QPushButton, QLineEdit, QTableWidget, QTableWidgetItem,
+    QHeaderView, QCheckBox, QFrame, QComboBox, QDialog,
+    QDialogButtonBox, QFormLayout, QScrollArea, QSizePolicy
+)
 from PyQt6.QtCore import Qt, pyqtSignal
-from PyQt6.QtGui import QFont, QIcon, QColor
+from PyQt6.QtGui import QFont, QColor
 
+
+# ===================== DIALOG FILTER =====================
 
 class FilterDialog(QDialog):
     """Dialog untuk filter mentor berdasarkan rating dan spesialisasi"""
+
     def __init__(self, parent=None):
         super().__init__(parent)
         self.setWindowTitle("Filter Mentor")
-        self.setMinimumWidth(400)
+        self.setMinimumWidth(430)
+        self.setStyleSheet("""
+            QDialog {
+                background-color: #F8F9FA;
+            }
+        """)
         self.setup_ui()
-    
+
+    def combo_style(self) -> str:
+        # style bersama untuk semua QComboBox di dialog, termasuk popup list-nya
+        return """
+            QComboBox {
+                padding: 8px 10px;
+                border: 2px solid #2196F3;
+                border-radius: 8px;
+                background-color: #FFFFFF;
+                font-size: 11pt;
+                color: #212121;
+            }
+            QComboBox:hover {
+                border: 2px solid #1976D2;
+            }
+            QComboBox::drop-down {
+                border: none;
+                width: 26px;
+            }
+            /* dropdown list */
+            QComboBox QAbstractItemView {
+                background-color: #FFFFFF;
+                color: #212121;
+                selection-background-color: #E3F2FD;
+                selection-color: #0D47A1;
+                border: 1px solid #BDBDBD;
+            }
+        """
+
     def setup_ui(self):
         layout = QVBoxLayout(self)
-        layout.setSpacing(20)
-        
+        layout.setSpacing(18)
+        layout.setContentsMargins(24, 20, 24, 20)
+
         # Title
         title = QLabel("🔍 Filter Pencarian Mentor")
-        title.setFont(QFont("Segoe UI", 16, QFont.Weight.Bold))
+        title.setFont(QFont("Segoe UI", 18, QFont.Weight.Bold))
         title.setStyleSheet("color: #212121;")
         layout.addWidget(title)
-        
-        # Form layout
+
+        # Form
         form_layout = QFormLayout()
-        form_layout.setSpacing(15)
+        form_layout.setSpacing(14)
         form_layout.setLabelAlignment(Qt.AlignmentFlag.AlignRight)
-        
-        # Spesialisasi filter
+
+        label_style = "color: #212121; font-size: 12pt; font-weight: 600;"
+
+        # Spesialisasi
         self.spesialisasi_combo = QComboBox()
         self.spesialisasi_combo.setFont(QFont("Segoe UI", 11))
         self.spesialisasi_combo.addItems([
@@ -45,28 +86,12 @@ class FilterDialog(QDialog):
             "Calisthenics",
             "Gym Specialist"
         ])
-        self.spesialisasi_combo.setStyleSheet("""
-            QComboBox {
-                padding: 10px;
-                border: 2px solid #2196F3;
-                border-radius: 6px;
-                background-color: white;
-                font-size: 11pt;
-            }
-            QComboBox:hover {
-                border: 2px solid #1976D2;
-            }
-            QComboBox::drop-down {
-                border: none;
-                width: 30px;
-            }
-        """)
-        
-        spesialisasi_label = QLabel("Spesialisasi:")
-        spesialisasi_label.setFont(QFont("Segoe UI", 12, QFont.Weight.Bold))
-        form_layout.addRow(spesialisasi_label, self.spesialisasi_combo)
-        
-        # Rating filter
+        self.spesialisasi_combo.setStyleSheet(self.combo_style())
+        spes_label = QLabel("Spesialisasi:")
+        spes_label.setStyleSheet(label_style)
+        form_layout.addRow(spes_label, self.spesialisasi_combo)
+
+        # Rating
         self.rating_combo = QComboBox()
         self.rating_combo.setFont(QFont("Segoe UI", 11))
         self.rating_combo.addItems([
@@ -75,28 +100,12 @@ class FilterDialog(QDialog):
             "4.5+ ⭐⭐⭐⭐",
             "4.0+ ⭐⭐⭐",
         ])
-        self.rating_combo.setStyleSheet("""
-            QComboBox {
-                padding: 10px;
-                border: 2px solid #2196F3;
-                border-radius: 6px;
-                background-color: white;
-                font-size: 11pt;
-            }
-            QComboBox:hover {
-                border: 2px solid #1976D2;
-            }
-            QComboBox::drop-down {
-                border: none;
-                width: 30px;
-            }
-        """)
-        
+        self.rating_combo.setStyleSheet(self.combo_style())
         rating_label = QLabel("Rating Minimum:")
-        rating_label.setFont(QFont("Segoe UI", 12, QFont.Weight.Bold))
+        rating_label.setStyleSheet(label_style)
         form_layout.addRow(rating_label, self.rating_combo)
-        
-        # Ketersediaan filter
+
+        # Ketersediaan
         self.ketersediaan_combo = QComboBox()
         self.ketersediaan_combo.setFont(QFont("Segoe UI", 11))
         self.ketersediaan_combo.addItems([
@@ -105,52 +114,45 @@ class FilterDialog(QDialog):
             "Hampir Penuh",
             "Penuh"
         ])
-        self.ketersediaan_combo.setStyleSheet("""
-            QComboBox {
-                padding: 10px;
-                border: 2px solid #2196F3;
-                border-radius: 6px;
-                background-color: white;
-                font-size: 11pt;
-            }
-            QComboBox:hover {
-                border: 2px solid #1976D2;
-            }
-        """)
-        
-        ketersediaan_label = QLabel("Ketersediaan:")
-        ketersediaan_label.setFont(QFont("Segoe UI", 12, QFont.Weight.Bold))
-        form_layout.addRow(ketersediaan_label, self.ketersediaan_combo)
-        
+        self.ketersediaan_combo.setStyleSheet(self.combo_style())
+        ket_label = QLabel("Ketersediaan:")
+        ket_label.setStyleSheet(label_style)
+        form_layout.addRow(ket_label, self.ketersediaan_combo)
+
         layout.addLayout(form_layout)
-        
+
         # Buttons
         button_box = QDialogButtonBox(
-            QDialogButtonBox.StandardButton.Apply | 
+            QDialogButtonBox.StandardButton.Apply |
             QDialogButtonBox.StandardButton.Reset |
             QDialogButtonBox.StandardButton.Cancel
         )
-        button_box.setStyleSheet("""
-            QPushButton {
-                padding: 10px 20px;
-                font-size: 11pt;
-                font-weight: bold;
-                border-radius: 6px;
-                min-width: 80px;
-            }
-            QPushButton:hover {
-                background-color: #E3F2FD;
-            }
-        """)
-        
         button_box.button(QDialogButtonBox.StandardButton.Apply).setText("Terapkan")
         button_box.button(QDialogButtonBox.StandardButton.Reset).setText("Reset")
         button_box.button(QDialogButtonBox.StandardButton.Cancel).setText("Batal")
-        
+
+        button_box.setStyleSheet("""
+            QPushButton {
+                padding: 8px 18px;
+                font-size: 11pt;
+                font-weight: 600;
+                border-radius: 8px;
+                background-color: #E0E0E0;
+            }
+            QPushButton:hover {
+                background-color: #D5D5D5;
+            }
+            QPushButton[text="Terapkan"] {
+                background-color: #2196F3;
+                color: white;
+            }
+            QPushButton[text="Terapkan"]:hover {
+                background-color: #1976D2;
+            }
+        """)
         button_box.clicked.connect(self.handle_button)
-        
         layout.addWidget(button_box)
-    
+
     def handle_button(self, button):
         role = self.sender().buttonRole(button)
         if role == QDialogButtonBox.ButtonRole.ApplyRole:
@@ -159,15 +161,13 @@ class FilterDialog(QDialog):
             self.reset_filters()
         else:
             self.reject()
-    
+
     def reset_filters(self):
-        """Reset semua filter ke default"""
         self.spesialisasi_combo.setCurrentIndex(0)
         self.rating_combo.setCurrentIndex(0)
         self.ketersediaan_combo.setCurrentIndex(0)
-    
+
     def get_filters(self):
-        """Return filter values"""
         return {
             "spesialisasi": self.spesialisasi_combo.currentText(),
             "rating": self.rating_combo.currentText(),
@@ -175,159 +175,279 @@ class FilterDialog(QDialog):
         }
 
 
+# ===================== DIALOG DETAIL MENTOR =====================
+
+class MentorDetailDialog(QDialog):
+    """Dialog detail mentor yang muncul dari tombol 'Lihat Detail'."""
+
+    def __init__(self, mentor: dict, parent=None):
+        super().__init__(parent)
+        self.mentor = mentor
+        self.setWindowTitle(f"Detail Mentor - {mentor.get('nama', '')}")
+        self.setMinimumWidth(480)
+        self.setStyleSheet("""
+            QDialog {
+                background-color: #F8F9FA;
+            }
+        """)
+        self.setup_ui()
+
+    def setup_ui(self):
+        layout = QVBoxLayout(self)
+        layout.setContentsMargins(24, 24, 24, 20)
+        layout.setSpacing(18)
+
+        # Header
+        title = QLabel("👨‍🏫 Detail Mentor")
+        title.setFont(QFont("Segoe UI", 20, QFont.Weight.Bold))
+        title.setStyleSheet("color: #212121;")
+        layout.addWidget(title)
+
+        # Card utama
+        card = QFrame()
+        card.setStyleSheet("""
+            QFrame {
+                background-color: white;
+                border-radius: 14px;
+                border: 1px solid #E0E0E0;
+            }
+        """)
+        card_layout = QVBoxLayout(card)
+        card_layout.setContentsMargins(20, 16, 20, 16)
+        card_layout.setSpacing(10)
+
+        # Nama besar
+        name_label = QLabel(self.mentor.get("nama", ""))
+        name_label.setFont(QFont("Segoe UI", 18, QFont.Weight.Bold))
+        name_label.setStyleSheet("color: #212121;")
+        card_layout.addWidget(name_label)
+
+        # Spesialisasi & rating & kuota
+        info_layout = QHBoxLayout()
+        info_layout.setSpacing(20)
+
+        spec_label = QLabel(f"🧩 Spesialisasi: {self.mentor.get('spesialisasi', '-')}")
+        spec_label.setFont(QFont("Segoe UI", 11))
+        spec_label.setStyleSheet("color: #424242;")
+        info_layout.addWidget(spec_label)
+
+        rating = self.mentor.get("rating", "0")
+        rating_label = QLabel(f"⭐ Rating: {rating}/5.0")
+        rating_label.setFont(QFont("Segoe UI", 11, QFont.Weight.Bold))
+        rating_label.setStyleSheet("color: #F57C00;")
+        info_layout.addWidget(rating_label)
+
+        kuota = self.mentor.get("kuota", "-")
+        kuota_label = QLabel(f"👥 Kuota: {kuota}")
+        kuota_label.setFont(QFont("Segoe UI", 11))
+        kuota_label.setStyleSheet("color: #424242;")
+        info_layout.addWidget(kuota_label)
+
+        info_layout.addStretch()
+        card_layout.addLayout(info_layout)
+
+        # Deskripsi singkat
+        desc = QLabel(
+            "Mentor ini berpengalaman membantu klien mencapai tujuan kesehatan dan kebugaran "
+            "melalui program latihan yang terstruktur dan bisa disesuaikan dengan kebutuhanmu."
+        )
+        desc.setWordWrap(True)
+        desc.setFont(QFont("Segoe UI", 11))
+        desc.setStyleSheet("color: #616161; margin-top: 6px;")
+        card_layout.addWidget(desc)
+
+        layout.addWidget(card)
+
+        # Buttons
+        btn_box = QDialogButtonBox()
+        btn_pilih = QPushButton("✅ Pilih Mentor Ini")
+        btn_tutup = QPushButton("Tutup")
+
+        for b in (btn_pilih, btn_tutup):
+            b.setFont(QFont("Segoe UI", 11, QFont.Weight.Bold))
+            b.setCursor(Qt.CursorShape.PointingHandCursor)
+            b.setFixedHeight(40)
+
+        btn_pilih.setStyleSheet("""
+            QPushButton {
+                background-color: #4CAF50;
+                color: white;
+                border-radius: 10px;
+                padding: 0 24px;
+            }
+            QPushButton:hover {
+                background-color: #43A047;
+            }
+        """)
+        btn_tutup.setStyleSheet("""
+            QPushButton {
+                background-color: #E0E0E0;
+                color: #212121;
+                border-radius: 10px;
+                padding: 0 22px;
+            }
+            QPushButton:hover {
+                background-color: #D5D5D5;
+            }
+        """)
+
+        btn_box.addButton(btn_tutup, QDialogButtonBox.ButtonRole.RejectRole)
+        btn_box.addButton(btn_pilih, QDialogButtonBox.ButtonRole.AcceptRole)
+
+        btn_box.accepted.connect(self.accept)
+        btn_box.rejected.connect(self.reject)
+
+        layout.addWidget(btn_box)
+
+
+# ===================== HALAMAN DAFTAR MENTOR =====================
+
 class DaftarMentorUI(QWidget):
-    """Halaman Daftar Mentor (I-08) - Diperbaiki dengan keterbacaan maksimal"""
+    """Halaman Daftar Mentor (I-08) - rapi & elegan"""
+
     mentor_selected = pyqtSignal(list)
-    filter_changed = pyqtSignal(dict)  # Changed to dict for filter data
-    
+    filter_changed = pyqtSignal(dict)
+
     def __init__(self, parent=None):
         super().__init__(parent)
         self.selected_mentors = set()
-        self.all_mentors = []  # Store all mentor data
+        self.all_mentors = []
         self.current_filters = {}
         self.setup_ui()
-    
+
     def setup_ui(self):
-        main_layout = QVBoxLayout(self)
+        # Root + scroll agar bisa digeser
+        root_layout = QVBoxLayout(self)
+        root_layout.setContentsMargins(0, 0, 0, 0)
+        root_layout.setSpacing(0)
+
+        scroll = QScrollArea()
+        scroll.setWidgetResizable(True)
+        scroll.setFrameShape(QFrame.Shape.NoFrame)
+        root_layout.addWidget(scroll)
+
+        content = QWidget()
+        scroll.setWidget(content)
+
+        main_layout = QVBoxLayout(content)
         main_layout.setContentsMargins(45, 45, 45, 45)
-        main_layout.setSpacing(30)
-        
+        main_layout.setSpacing(22)
+
         self.setStyleSheet("background-color: #F8F9FA;")
-        
-        # Header
+
+        # ===== Header =====
         header = QLabel("Mentor")
         header.setFont(QFont("Segoe UI", 32, QFont.Weight.Bold))
         header.setStyleSheet("color: #212121;")
         main_layout.addWidget(header)
-        
-        # Info Cards dengan styling yang lebih menarik
+
+        # ===== Info cards (diperkecil) =====
         cards_layout = QHBoxLayout()
-        cards_layout.setSpacing(20)
-        
-        card1 = self.create_info_card("Total Mentor Tersedia", "100 Mentor", "#2196F3", "👨‍🏫")
+        cards_layout.setSpacing(18)
+
+        card1 = self.create_info_card("Total Mentor Tersedia", "100 Mentor",
+                                      "#2196F3", "🧑‍🏫")
         cards_layout.addWidget(card1)
-        
-        card2 = self.create_info_card("Over 50+", "Different Specialist", "#4CAF50", "⭐")
+
+        card2 = self.create_info_card("Over 50+", "Different Specialist",
+                                      "#4CAF50", "⭐")
         cards_layout.addWidget(card2)
-        
+
         main_layout.addLayout(cards_layout)
-        
-        # Promotional text
+
+        # ===== Promo text =====
         promo = QLabel("🏃‍♂️ Temukan Mentor Latihanmu !")
         promo.setFont(QFont("Segoe UI", 18, QFont.Weight.Bold))
-        promo.setStyleSheet("color: #FF5722; margin: 10px 0;")
+        promo.setStyleSheet("color: #FF5722; margin-top: 6px;")
         main_layout.addWidget(promo)
-        
-        # Search and Filter Bar
+
+        # ===== Search + Filter bar =====
         search_frame = QFrame()
         search_frame.setStyleSheet("""
             QFrame {
                 background-color: white;
-                border-radius: 12px;
-                padding: 15px;
+                border-radius: 14px;
                 border: 2px solid #E0E0E0;
             }
         """)
-        search_layout = QHBoxLayout(search_frame)
-        search_layout.setSpacing(15)
-        
+        search_outer_layout = QVBoxLayout(search_frame)
+        search_outer_layout.setContentsMargins(18, 12, 18, 12)
+        search_outer_layout.setSpacing(8)
+
+        search_layout = QHBoxLayout()
+        search_layout.setSpacing(12)
+
         self.search_input = QLineEdit()
-        self.search_input.setPlaceholderText("🔍 Cari Mentor...")
+        self.search_input.setPlaceholderText("Cari Mentor...")
         self.search_input.setFont(QFont("Segoe UI", 12))
-        self.search_input.setFixedHeight(45)
+        self.search_input.setFixedHeight(40)
         self.search_input.setStyleSheet("""
             QLineEdit {
-                padding: 12px 15px;
+                padding: 0 14px;
                 border: 2px solid #E0E0E0;
-                border-radius: 8px;
+                border-radius: 10px;
                 background-color: #F5F5F5;
                 color: #212121;
             }
             QLineEdit:focus {
                 border: 2px solid #2196F3;
-                background-color: white;
+                background-color: #FFFFFF;
             }
         """)
         self.search_input.textChanged.connect(self.on_search_changed)
-        
+
         filter_btn = QPushButton("🔽 Filter")
-        filter_btn.setFont(QFont("Segoe UI", 12, QFont.Weight.Bold))
+        filter_btn.setFont(QFont("Segoe UI", 11, QFont.Weight.Bold))
         filter_btn.setCursor(Qt.CursorShape.PointingHandCursor)
-        filter_btn.setFixedHeight(45)
+        filter_btn.setFixedHeight(40)
         filter_btn.setStyleSheet("""
             QPushButton {
                 background-color: #2196F3;
                 color: white;
                 border: none;
-                border-radius: 8px;
-                padding: 0px 25px;
+                border-radius: 10px;
+                padding: 0 24px;
             }
             QPushButton:hover {
                 background-color: #1976D2;
-            }
-            QPushButton:pressed {
-                background-color: #0D47A1;
             }
         """)
         filter_btn.clicked.connect(self.show_filter_dialog)
-        
-        # View toggle buttons
-        list_view_btn = QPushButton("☰")
-        list_view_btn.setCheckable(True)
-        list_view_btn.setChecked(True)
-        list_view_btn.setFont(QFont("Arial", 16))
-        list_view_btn.setFixedSize(45, 45)
-        list_view_btn.setStyleSheet("""
-            QPushButton {
-                background-color: #2196F3;
-                color: white;
-                border: none;
-                border-radius: 8px;
-            }
-            QPushButton:hover {
-                background-color: #1976D2;
-            }
-            QPushButton:checked {
-                background-color: #0D47A1;
-            }
-        """)
-        
-        grid_view_btn = QPushButton("▦")
-        grid_view_btn.setCheckable(True)
-        grid_view_btn.setFont(QFont("Arial", 16))
-        grid_view_btn.setFixedSize(45, 45)
-        grid_view_btn.setStyleSheet("""
-            QPushButton {
-                background-color: #E0E0E0;
-                color: #666;
-                border: none;
-                border-radius: 8px;
-            }
-            QPushButton:hover {
-                background-color: #BDBDBD;
-            }
-        """)
-        
-        search_layout.addWidget(self.search_input, stretch=3)
+
+        search_layout.addWidget(self.search_input, stretch=1)
         search_layout.addWidget(filter_btn)
-        search_layout.addWidget(list_view_btn)
-        search_layout.addWidget(grid_view_btn)
-        
+        search_outer_layout.addLayout(search_layout)
         main_layout.addWidget(search_frame)
-        
-        # Mentor Table dengan keterbacaan MAKSIMAL
+
+        # ===== Table card =====
+        table_card = QFrame()
+        table_card.setStyleSheet("""
+            QFrame {
+                background-color: white;
+                border-radius: 14px;
+                border: 1px solid #E0E0E0;
+            }
+        """)
+        table_layout = QVBoxLayout(table_card)
+        table_layout.setContentsMargins(16, 16, 16, 16)
+        table_layout.setSpacing(10)
+
+        table_title = QLabel("📋 Daftar Mentor")
+        table_title.setFont(QFont("Segoe UI", 15, QFont.Weight.Bold))
+        table_title.setStyleSheet("color: #212121;")
+        table_layout.addWidget(table_title)
+
         self.table = QTableWidget()
         self.table.setColumnCount(6)
-        self.table.setHorizontalHeaderLabels([
-            "✓", "Nama Mentor", "Spesialisasi", "Kuota", "Rating", "Aksi"
-        ])
-        
-        # Style table - SATU WARNA, SANGAT JELAS
+        self.table.setHorizontalHeaderLabels(
+            ["✓", "Nama Mentor", "Spesialisasi", "Kuota", "Rating", "Aksi"]
+        )
+
         self.table.setStyleSheet("""
             QTableWidget {
                 background-color: white;
                 border: 2px solid #BDBDBD;
-                border-radius: 8px;
+                border-radius: 10px;
                 gridline-color: #E0E0E0;
                 font-size: 12pt;
             }
@@ -344,7 +464,7 @@ class DaftarMentorUI(QWidget):
             QHeaderView::section {
                 background-color: #2196F3;
                 color: white;
-                padding: 18px 12px;
+                padding: 16px 12px;
                 border: none;
                 border-bottom: 2px solid #1976D2;
                 font-weight: bold;
@@ -352,100 +472,105 @@ class DaftarMentorUI(QWidget):
                 text-align: center;
             }
         """)
-        
-        # Configure columns
+
         header = self.table.horizontalHeader()
         header.setSectionResizeMode(0, QHeaderView.ResizeMode.Fixed)
         header.setSectionResizeMode(1, QHeaderView.ResizeMode.Stretch)
         header.setSectionResizeMode(2, QHeaderView.ResizeMode.Stretch)
         header.setSectionResizeMode(3, QHeaderView.ResizeMode.ResizeToContents)
         header.setSectionResizeMode(4, QHeaderView.ResizeMode.ResizeToContents)
-        header.setSectionResizeMode(5, QHeaderView.ResizeMode.ResizeToContents)
-        
-        self.table.setColumnWidth(0, 60)
-        self.table.setAlternatingRowColors(False)  # Disable alternating colors
+        header.setSectionResizeMode(5, QHeaderView.ResizeMode.Fixed)
+
+        self.table.setColumnWidth(0, 52)
+        self.table.setColumnWidth(5, 220)  # lebih lebar agar tombol lega
+
+        self.table.setAlternatingRowColors(False)
         self.table.verticalHeader().setVisible(False)
-        self.table.verticalHeader().setDefaultSectionSize(65)
-        self.table.setMinimumHeight(400)
-        
-        # Load sample data
+        # tinggi baris dibuat lebih besar supaya tombol tidak kepotong
+        self.table.verticalHeader().setDefaultSectionSize(70)
+
+        # scroll vertikal internal dimatikan
+        self.table.setVerticalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAlwaysOff)
+        self.table.setHorizontalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAsNeeded)
+
         self.load_sample_mentors()
-        
-        main_layout.addWidget(self.table)
-        
-        # Action button yang lebih menonjol
+        self.adjust_table_height()
+
+        table_layout.addWidget(self.table)
+        main_layout.addWidget(table_card)
+
+        # ===== Tombol Pilih Mentor Terpilih =====
         submit_btn = QPushButton("✅ Pilih Mentor Terpilih")
         submit_btn.setFont(QFont("Segoe UI", 13, QFont.Weight.Bold))
         submit_btn.setCursor(Qt.CursorShape.PointingHandCursor)
-        submit_btn.setFixedHeight(55)
+        submit_btn.setFixedHeight(50)
         submit_btn.setStyleSheet("""
             QPushButton {
                 background-color: #4CAF50;
                 color: white;
                 border: none;
                 border-radius: 12px;
-                padding: 0px 40px;
+                padding: 0 40px;
             }
             QPushButton:hover {
-                background-color: #45a049;
-            }
-            QPushButton:pressed {
-                background-color: #388E3C;
+                background-color: #43A047;
             }
         """)
         submit_btn.clicked.connect(self.on_submit_selection)
-        
+
         btn_layout = QHBoxLayout()
         btn_layout.addStretch()
         btn_layout.addWidget(submit_btn)
         main_layout.addLayout(btn_layout)
-    
+        main_layout.addStretch()
+
+    # ---------- Helper UI ----------
+
     def create_info_card(self, title, value, color, icon=""):
-        """Create info card dengan icon"""
         card = QFrame()
+        card.setFixedHeight(150)
         card.setStyleSheet(f"""
             QFrame {{
-                background: qlineargradient(x1:0, y1:0, x2:1, y2:1,
-                                           stop:0 {color}, stop:1 {self.darken_color(color)});
-                border-radius: 12px;
-                padding: 25px;
+                background: qlineargradient(x1:0,y1:0,x2:1,y2:1,
+                    stop:0 {color}, stop:1 {self.darken_color(color)});
+                border-radius: 20px;
             }}
         """)
-        
+
         layout = QHBoxLayout(card)
-        
-        # Icon
+        layout.setContentsMargins(18, 12, 18, 12)
+        layout.setSpacing(14)
+
         if icon:
             icon_label = QLabel(icon)
-            icon_label.setFont(QFont("Segoe UI Emoji", 36))
+            icon_label.setFont(QFont("Segoe UI Emoji", 30))
+            icon_label.setStyleSheet("color: white;")
             layout.addWidget(icon_label)
-        
-        # Text container
+
         text_layout = QVBoxLayout()
-        
         title_label = QLabel(title)
         title_label.setFont(QFont("Segoe UI", 11))
         title_label.setStyleSheet("color: rgba(255,255,255,0.9);")
-        
+
         value_label = QLabel(value)
-        value_label.setFont(QFont("Segoe UI", 20, QFont.Weight.Bold))
-        value_label.setStyleSheet("color: white;")
-        
+        value_label.setFont(QFont("Segoe UI", 18, QFont.Weight.Bold))
+        value_label.setStyleSheet("color: #FFFFFF;")
+
         text_layout.addWidget(title_label)
         text_layout.addWidget(value_label)
-        
+        text_layout.addStretch()
+
         layout.addLayout(text_layout)
         layout.addStretch()
-        
         return card
-    
+
     def darken_color(self, hex_color):
-        """Darken hex color untuk gradient"""
-        color = QColor(hex_color)
-        return color.darker(120).name()
-    
+        c = QColor(hex_color)
+        return c.darker(125).name()
+
+    # ---------- Data & tabel ----------
+
     def load_sample_mentors(self):
-        """Load sample mentor data dengan format yang sangat jelas - SATU WARNA"""
         self.all_mentors = [
             {"id": 1, "nama": "Fayyaz Akmal", "spesialisasi": "Fat Loss & Metabolik", "kuota": "4/5", "rating": "5.0"},
             {"id": 2, "nama": "A. Fawwaz", "spesialisasi": "Muscle & Strength", "kuota": "5/5", "rating": "4.0"},
@@ -458,146 +583,189 @@ class DaftarMentorUI(QWidget):
             {"id": 9, "nama": "Tuah Saragih", "spesialisasi": "Calisthenics", "kuota": "5/6", "rating": "5.0"},
             {"id": 10, "nama": "Rafif Farras", "spesialisasi": "Gym Specialist", "kuota": "1/4", "rating": "5.0"},
         ]
-        
         self.display_mentors(self.all_mentors)
-    
+
+    def adjust_table_height(self):
+        vh = self.table.verticalHeader()
+        hh = self.table.horizontalHeader()
+        # tambahkan margin ekstra supaya cell-widget (tombol) tidak kepotong
+        total_height = vh.length() + hh.height() + 18
+        self.table.setMinimumHeight(total_height)
+        self.table.setMaximumHeight(total_height)
+
     def display_mentors(self, mentors):
-        """Display mentors in table - SATU WARNA"""
         self.table.setRowCount(len(mentors))
-        
+        self.table.clearContents()
+
         for row, mentor in enumerate(mentors):
             # Checkbox
             checkbox = QCheckBox()
             checkbox.setStyleSheet("""
                 QCheckBox::indicator {
-                    width: 22px;
-                    height: 22px;
+                    width: 20px;
+                    height: 20px;
                     border: 2px solid #2196F3;
                     border-radius: 4px;
                     background-color: white;
                 }
                 QCheckBox::indicator:checked {
                     background-color: #2196F3;
-                    image: url(data:image/svg+xml;base64,PHN2ZyB3aWR0aD0iMTYiIGhlaWdodD0iMTYiIHZpZXdCb3g9IjAgMCAxNiAxNiIgZmlsbD0ibm9uZSIgeG1sbnM9Imh0dHA6Ly93d3cudzMub3JnLzIwMDAvc3ZnIj4KPHBhdGggZD0iTTEzIDRMNiAxMUwzIDgiIHN0cm9rZT0id2hpdGUiIHN0cm9rZS13aWR0aD0iMiIgc3Ryb2tlLWxpbmVjYXA9InJvdW5kIiBzdHJva2UtbGluZWpvaW49InJvdW5kIi8+Cjwvc3ZnPgo=);
+                    image: url();
                 }
             """)
             checkbox_widget = QWidget()
             checkbox_widget.setStyleSheet("background-color: white;")
-            checkbox_layout = QHBoxLayout(checkbox_widget)
-            checkbox_layout.addWidget(checkbox)
-            checkbox_layout.setAlignment(Qt.AlignmentFlag.AlignCenter)
-            checkbox_layout.setContentsMargins(0, 0, 0, 0)
+            cb_layout = QHBoxLayout(checkbox_widget)
+            cb_layout.addWidget(checkbox)
+            cb_layout.setAlignment(Qt.AlignmentFlag.AlignCenter)
+            cb_layout.setContentsMargins(0, 0, 0, 0)
             self.table.setCellWidget(row, 0, checkbox_widget)
-            checkbox.stateChanged.connect(lambda state, m_id=mentor["id"]: self.on_checkbox_changed(m_id, state))
-            
-            # Nama - SANGAT JELAS
+
+            checkbox.stateChanged.connect(
+                lambda state, m_id=mentor["id"]: self.on_checkbox_changed(m_id, state)
+            )
+
+            # Nama
             nama_item = QTableWidgetItem(mentor["nama"])
             nama_item.setTextAlignment(Qt.AlignmentFlag.AlignLeft | Qt.AlignmentFlag.AlignVCenter)
             nama_item.setFont(QFont("Segoe UI", 12, QFont.Weight.DemiBold))
             nama_item.setForeground(QColor("#212121"))
-            nama_item.setBackground(QColor("#FFFFFF"))
             self.table.setItem(row, 1, nama_item)
-            
+
             # Spesialisasi
             spec_item = QTableWidgetItem(mentor["spesialisasi"])
             spec_item.setTextAlignment(Qt.AlignmentFlag.AlignLeft | Qt.AlignmentFlag.AlignVCenter)
             spec_item.setFont(QFont("Segoe UI", 12))
             spec_item.setForeground(QColor("#424242"))
-            spec_item.setBackground(QColor("#FFFFFF"))
             self.table.setItem(row, 2, spec_item)
-            
-            # Kuota dengan color coding
+
+            # Kuota
             kuota_item = QTableWidgetItem(mentor["kuota"])
             kuota_item.setTextAlignment(Qt.AlignmentFlag.AlignCenter)
             kuota_item.setFont(QFont("Segoe UI", 12, QFont.Weight.Bold))
-            
-            # Warna berdasarkan ketersediaan
             kuota_parts = mentor["kuota"].split("/")
             if len(kuota_parts) == 2:
-                current = int(kuota_parts[0])
+                cur = int(kuota_parts[0])
                 total = int(kuota_parts[1])
-                if current >= total:
-                    kuota_item.setForeground(QColor("#C62828"))  # Penuh - merah gelap
-                elif current > total * 0.7:
-                    kuota_item.setForeground(QColor("#EF6C00"))  # Hampir penuh - orange gelap
+                if cur >= total:
+                    kuota_item.setForeground(QColor("#C62828"))
+                elif cur > total * 0.7:
+                    kuota_item.setForeground(QColor("#EF6C00"))
                 else:
-                    kuota_item.setForeground(QColor("#2E7D32"))  # Tersedia - hijau gelap
-            
-            kuota_item.setBackground(QColor("#FFFFFF"))
+                    kuota_item.setForeground(QColor("#2E7D32"))
             self.table.setItem(row, 3, kuota_item)
-            
-            # Rating dengan bintang
+
+            # Rating
             rating_item = QTableWidgetItem(f"⭐ {mentor['rating']}/5.0")
             rating_item.setTextAlignment(Qt.AlignmentFlag.AlignCenter)
             rating_item.setFont(QFont("Segoe UI", 12, QFont.Weight.Bold))
             rating_item.setForeground(QColor("#F57C00"))
-            rating_item.setBackground(QColor("#FFFFFF"))
             self.table.setItem(row, 4, rating_item)
-            
-            # Action button
+
+            # Tombol Aksi
             button_widget = QWidget()
             button_widget.setStyleSheet("background-color: white;")
-            button_layout = QHBoxLayout(button_widget)
-            button_layout.setContentsMargins(8, 5, 8, 5)
-            button_layout.setAlignment(Qt.AlignmentFlag.AlignCenter)
-            
+            b_layout = QHBoxLayout(button_widget)
+            b_layout.setContentsMargins(4, 4, 4, 4)
+            b_layout.setAlignment(Qt.AlignmentFlag.AlignCenter)
+
             detail_btn = QPushButton("Lihat Detail")
             detail_btn.setFont(QFont("Segoe UI", 11, QFont.Weight.Bold))
             detail_btn.setCursor(Qt.CursorShape.PointingHandCursor)
-            detail_btn.setFixedHeight(38)
+            detail_btn.setFixedHeight(36)
+            detail_btn.setMinimumWidth(130)
+            detail_btn.setSizePolicy(QSizePolicy.Policy.Fixed, QSizePolicy.Policy.Fixed)
             detail_btn.setStyleSheet("""
                 QPushButton {
                     background-color: #2196F3;
                     color: white;
                     border: none;
-                    border-radius: 6px;
-                    padding: 0px 18px;
+                    border-radius: 10px;
+                    padding: 0 18px;
                 }
                 QPushButton:hover {
                     background-color: #1976D2;
                 }
-                QPushButton:pressed {
-                    background-color: #0D47A1;
-                }
             """)
-            detail_btn.clicked.connect(lambda checked, m_id=mentor["id"]: self.show_mentor_detail(m_id))
-            button_layout.addWidget(detail_btn)
-            
+            detail_btn.clicked.connect(
+                lambda checked, m=mentor: self.show_mentor_detail(m)
+            )
+            b_layout.addWidget(detail_btn)
             self.table.setCellWidget(row, 5, button_widget)
-    
+
+        self.adjust_table_height()
+
+    # ---------- Interaksi ----------
+
     def on_checkbox_changed(self, mentor_id, state):
-        """Handle checkbox state change"""
         if state == Qt.CheckState.Checked.value:
             self.selected_mentors.add(mentor_id)
         else:
             self.selected_mentors.discard(mentor_id)
-    
+
     def on_submit_selection(self):
-        """Emit selected mentors"""
         if self.selected_mentors:
             self.mentor_selected.emit(list(self.selected_mentors))
         else:
-            # Show warning (implementasi message box bisa ditambahkan)
             pass
-    
+
     def on_search_changed(self, text):
-        """Handle search input change"""
+        search = text.lower().strip()
         for row in range(self.table.rowCount()):
             nama_item = self.table.item(row, 1)
             spec_item = self.table.item(row, 2)
-            
-            if nama_item and spec_item:
-                nama = nama_item.text().lower()
-                spec = spec_item.text().lower()
-                search = text.lower()
-                
-                match = search in nama or search in spec
-                self.table.setRowHidden(row, not match)
-    
+            if not nama_item or not spec_item:
+                continue
+            nama = nama_item.text().lower()
+            spec = spec_item.text().lower()
+            match = (search in nama) or (search in spec)
+            self.table.setRowHidden(row, not match)
+
     def show_filter_dialog(self):
-        """Show filter options dialog"""
-        pass
-    
-    def show_mentor_detail(self, mentor_id):
-        """Show mentor detail dialog"""
-        pass
+        dialog = FilterDialog(self)
+        if dialog.exec():
+            filters = dialog.get_filters()
+            self.current_filters = filters
+            self.filter_changed.emit(filters)
+            self.apply_filters(filters)
+
+    def apply_filters(self, filters):
+        filtered = self.all_mentors
+
+        # Spesialisasi
+        spes = filters.get("spesialisasi", "Semua Spesialisasi")
+        if spes != "Semua Spesialisasi":
+            filtered = [m for m in filtered if m["spesialisasi"] == spes]
+
+        # Rating minimum
+        rating_text = filters.get("rating", "Semua Rating")
+        min_rating = 0.0
+        if rating_text.startswith("5.0"):
+            min_rating = 5.0
+        elif rating_text.startswith("4.5"):
+            min_rating = 4.5
+        elif rating_text.startswith("4.0"):
+            min_rating = 4.0
+
+        if min_rating > 0:
+            filtered = [m for m in filtered if float(m["rating"]) >= min_rating]
+
+        # Ketersediaan
+        ketersediaan = filters.get("ketersediaan", "Semua")
+        if ketersediaan != "Semua":
+            def status(m):
+                cur, total = map(int, m["kuota"].split("/"))
+                if cur >= total:
+                    return "Penuh"
+                elif cur > total * 0.7:
+                    return "Hampir Penuh"
+                else:
+                    return "Tersedia"
+
+            filtered = [m for m in filtered if status(m) == ketersediaan]
+
+        self.display_mentors(filtered)
+
+    def show_mentor_detail(self, mentor):
+        dialog = MentorDetailDialog(mentor, self)
+        dialog.exec()
