@@ -159,7 +159,7 @@ class Aktivitas(BaseModel):
         query = """
             SELECT * FROM aktivitas
             WHERE user_id = ? AND tanggal BETWEEN ? AND ?
-            ORDET BY tanggal DESC, created_at DESC
+            ORDER BY tanggal DESC, created_at DESC
         """
         return self.db.execute_query(query, (user_id, start_date, end_date))
     

@@ -45,7 +45,7 @@ class Target(BaseModel):
         self.nilai = data.get('nilai')
         self.dibuat_oleh = data.get('dibuat_oleh')
         self.created_at = data.get('created_at')
-        self.updated_at = data.get('jenis_target')
+        self.updated_at = data.get('updated_at')
 
     # ========== Validasi ==========
 
@@ -130,7 +130,7 @@ class Target(BaseModel):
 
         data = {
             'nilai': nilai,
-            'dibuat_oleh': get_current_timestamp()
+            'updated_at': get_current_timestamp()
         }
 
         return self.update(target_id, data)

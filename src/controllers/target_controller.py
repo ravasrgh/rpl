@@ -48,8 +48,8 @@ class TargetController:
             self.tampilkanError("User belum diset untuk controller target")
             return
 
-        ok = self.simpanTargetsDariUI(self.current_user_id, ui_data)
-        if ok:
+        simpan = self.simpanTargetsDariUI(self.current_user_id, ui_data)
+        if simpan:
             self.applyTargetsToUI(self.current_user_id, self.UI)
             self.tampilkanSukses("Target berhasil disimpan")
             self.showTargetPage()
@@ -62,27 +62,27 @@ class TargetController:
             self.tampilkanError("Data target kosong")
             return False
 
-        ok_any = False
+        _simpan = False
 
-        for key, raw_val in ui_data.items():
+        for key, val in ui_data.items():
             jenis_db = self.jenis.get(key, key)
-            nilai = safe_float(raw_val, default=None)
+            nilai = safe_float(val, default=None)
 
             target = Target()
             target.jenis_target = jenis_db
             target.nilai = nilai
             target.dibuat_oleh = "User"
 
-            existing = self.target.get_by_user_and_jenis(user_id, jenis_db)
-            if existing:
-                ok = self.ubahTarget(str(existing["target_id"]), target)
+            exist = self.target.get_by_user_and_jenis(user_id, jenis_db)
+            if exist:
+                simpan = self.ubahTarget(str(exist["target_id"]), target)
             else:
-                ok_id = self.simpanTarget(user_id, target)
-                ok = ok_id is not None
+                simpan_id = self.simpanTarget(user_id, target)
+                simpan = simpan_id is not None
 
-            ok_any = ok_any or ok
+            _simpan = _simpan or simpan
 
-        return ok_any
+        return _simpan
 
     def applyTargetsToUI(self, user_id: int, target_ui) -> List[Dict[str, Any]]:
         """ Ambil target dari DB dan kirim ke TargetUI.update_target_data() """
@@ -92,10 +92,10 @@ class TargetController:
         rows = rows or []
 
         order = ["langkah", "waktu_tidur", "minum", "kalori"]
-        ui_list: List[Dict[str, Any]] = []
+        ui_list = []
 
         for jenis in order:
-            rec = next((r for r in rows if r["jenis_target"] == jenis), None)
+            rec = next((row for row in rows if row["jenis_target"] == jenis), None)
             target_val = rec["nilai"] if rec else 0
             ui_list.append({"current": 0, "target": target_val})
 
