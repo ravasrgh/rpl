@@ -27,7 +27,7 @@ class BimbinganUI(QWidget):
 
         # Header
         header_lbl = QLabel("Daftar Bimbingan")
-        header_lbl.setFont(QFont("Segoe UI", 24, QFont.Weight.Bold))
+        header_lbl.setFont(QFont("Segoe UI", 26, QFont.Weight.Bold))
         header_lbl.setStyleSheet("color: #263238;")
         main_layout.addWidget(header_lbl)
 

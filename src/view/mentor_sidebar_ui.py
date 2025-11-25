@@ -229,7 +229,7 @@ class MentorSidebarNavigation(QWidget):
         layout.setContentsMargins(18, 6, 18, 4)
         layout.setSpacing(8)
 
-        section_label = QLabel("Mentor")
+        section_label = QLabel("Menu")
         section_label.setFont(QFont("Segoe UI", 9, QFont.Weight.Bold))
         section_label.setStyleSheet("color: #9E9E9E; padding-left: 2px;")
         layout.addWidget(section_label)
@@ -258,7 +258,7 @@ class MentorSidebarNavigation(QWidget):
         layout.setContentsMargins(18, 6, 18, 4)
         layout.setSpacing(6)
 
-        section_label = QLabel("Library")
+        section_label = QLabel("Lainnya")
         section_label.setFont(QFont("Segoe UI", 9, QFont.Weight.Bold))
         section_label.setStyleSheet("color: #9E9E9E; padding-left: 2px;")
         layout.addWidget(section_label)

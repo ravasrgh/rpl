@@ -128,14 +128,15 @@ class AnakDidikUI(QWidget):
         main_layout.setContentsMargins(0, 0, 0, 0)
         main_layout.setSpacing(0)
 
-        # 1. Header Title (Fixed)
+        # 1. Header Title (Fixed & Integrated)
+        # PERUBAHAN: Background header disamakan dengan background utama, border dihapus
         header_container = QWidget()
-        header_container.setStyleSheet("background-color: #FFFFFF; border-bottom: 1px solid #E0E0E0;")
+        header_container.setStyleSheet("background-color: #F8F9FA; border: none;")
         header_layout = QVBoxLayout(header_container)
-        header_layout.setContentsMargins(40, 25, 40, 25)
+        header_layout.setContentsMargins(45, 40, 40, 10) # Margin atas diperbesar agar lega
         
         title_label = QLabel("Daftar Anak Didik")
-        title_label.setFont(QFont("Segoe UI", 20, QFont.Weight.Bold))
+        title_label.setFont(QFont("Segoe UI", 26, QFont.Weight.Bold))
         title_label.setStyleSheet("color: #2C3E50;")
         header_layout.addWidget(title_label)
         
@@ -173,7 +174,7 @@ class AnakDidikUI(QWidget):
         self.content_container = QWidget()
         self.content_container.setStyleSheet("background-color: transparent;")
         self.content_layout = QVBoxLayout(self.content_container)
-        self.content_layout.setContentsMargins(40, 30, 40, 40)
+        self.content_layout.setContentsMargins(40, 10, 40, 40)
         self.content_layout.setSpacing(20)
 
         # Setup Tabs
@@ -335,24 +336,25 @@ class AnakDidikUI(QWidget):
         card.setStyleSheet("""
             QFrame {
                 background-color: #FFFFFF;
-                border-radius: 12px;
+                border-radius: 16px; /* Radius diperbesar */
                 border: 1px solid #E0E0E0;
             }
             QFrame:hover {
                 border: 1px solid #90CAF9; /* Highlight border saat hover */
+                background-color: #FFFFFF;
             }
         """)
         
-        # Shadow Effect
+        # Shadow Effect yang lebih halus
         shadow = QGraphicsDropShadowEffect(self)
-        shadow.setBlurRadius(15)
-        shadow.setColor(QColor(0, 0, 0, 15))
+        shadow.setBlurRadius(25)
+        shadow.setColor(QColor(0, 0, 0, 10)) # Shadow lebih soft
         shadow.setOffset(0, 4)
         card.setGraphicsEffect(shadow)
 
         card_layout = QHBoxLayout(card)
-        card_layout.setContentsMargins(25, 20, 25, 20)
-        card_layout.setSpacing(20)
+        card_layout.setContentsMargins(30, 25, 30, 25) # Padding dalam diperbesar
+        card_layout.setSpacing(25)
 
         # 1. Kolom Foto
         photo_frame = QFrame()
@@ -379,19 +381,19 @@ class AnakDidikUI(QWidget):
         info_container.setStyleSheet("border: none; background: transparent;")
         info_grid = QGridLayout(info_container)
         info_grid.setContentsMargins(0, 0, 0, 0)
-        info_grid.setVerticalSpacing(5)
-        info_grid.setHorizontalSpacing(15)
+        info_grid.setVerticalSpacing(8)
+        info_grid.setHorizontalSpacing(20)
 
         # Nama
         name_label = QLabel(data['nama'])
-        name_label.setFont(QFont("Segoe UI", 13, QFont.Weight.Bold))
+        name_label.setFont(QFont("Segoe UI", 14, QFont.Weight.Bold))
         name_label.setStyleSheet("color: #2C3E50;")
         info_grid.addWidget(name_label, 0, 0, 1, 2)
 
         # Detail Helper
         def add_detail(row, label, val):
             l = QLabel(label)
-            l.setFont(QFont("Segoe UI", 10))
+            l.setFont(QFont("Segoe UI", 10, QFont.Weight.Medium))
             l.setStyleSheet("color: #7F8C8D;")
             v = QLabel(val)
             v.setFont(QFont("Segoe UI", 10, QFont.Weight.DemiBold))
@@ -420,29 +422,29 @@ class AnakDidikUI(QWidget):
             # Logika Tombol Permintaan (Terima/Tolak/Status)
             if current_status == 'accepted':
                 self._add_status_label(actions_layout, "✅ Diterima", "#27ae60")
-                card.setStyleSheet("background-color: #F1F8E9; border: 1px solid #C5E1A5; border-radius: 12px;")
+                card.setStyleSheet("background-color: #F1F8E9; border: 1px solid #C5E1A5; border-radius: 16px;")
             elif current_status == 'rejected':
                 self._add_status_label(actions_layout, "❌ Ditolak", "#c0392b")
-                card.setStyleSheet("background-color: #FFEBEE; border: 1px solid #FFCDD2; border-radius: 12px;")
+                card.setStyleSheet("background-color: #FFEBEE; border: 1px solid #FFCDD2; border-radius: 16px;")
             else:
                 # Tombol Terima
                 btn_acc = QPushButton("Terima")
-                btn_acc.setFixedSize(100, 34)
+                btn_acc.setFixedSize(100, 36)
                 btn_acc.setCursor(Qt.CursorShape.PointingHandCursor)
                 btn_acc.setFont(QFont("Segoe UI", 9, QFont.Weight.Bold))
                 btn_acc.setStyleSheet("""
-                    QPushButton { background-color: #4CAF50; color: white; border-radius: 6px; border: none; }
+                    QPushButton { background-color: #4CAF50; color: white; border-radius: 8px; border: none; }
                     QPushButton:hover { background-color: #43A047; }
                 """)
                 btn_acc.clicked.connect(lambda ch, sid=student_id: self.handle_action(sid, 'accepted'))
                 
                 # Tombol Tolak
                 btn_rej = QPushButton("Tolak")
-                btn_rej.setFixedSize(100, 34)
+                btn_rej.setFixedSize(100, 36)
                 btn_rej.setCursor(Qt.CursorShape.PointingHandCursor)
                 btn_rej.setFont(QFont("Segoe UI", 9))
                 btn_rej.setStyleSheet("""
-                    QPushButton { background-color: transparent; color: #D32F2F; border: 1px solid #D32F2F; border-radius: 6px; }
+                    QPushButton { background-color: transparent; color: #D32F2F; border: 1px solid #D32F2F; border-radius: 8px; }
                     QPushButton:hover { background-color: #FFEBEE; }
                 """)
                 btn_rej.clicked.connect(lambda ch, sid=student_id: self.handle_action(sid, 'rejected'))
@@ -452,12 +454,12 @@ class AnakDidikUI(QWidget):
         else:
             # Tombol Lihat Profil (Interaktif)
             btn_profil = QPushButton("Lihat Profil")
-            btn_profil.setFixedSize(110, 36)
+            btn_profil.setFixedSize(120, 38)
             btn_profil.setCursor(Qt.CursorShape.PointingHandCursor)
             btn_profil.setFont(QFont("Segoe UI", 9, QFont.Weight.DemiBold))
             btn_profil.setStyleSheet("""
                 QPushButton {
-                    background-color: transparent; color: #2196F3; border: 1px solid #2196F3; border-radius: 6px;
+                    background-color: transparent; color: #2196F3; border: 1px solid #2196F3; border-radius: 8px;
                 }
                 QPushButton:hover { background-color: #E3F2FD; }
             """)
