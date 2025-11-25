@@ -4,9 +4,12 @@ __pycache__/
 *$py.class
 *.so
 .Python
+
+# Virtual Environments
 venv/
 env/
 ENV/
+.venv/
 
 # Database
 *.db
@@ -14,13 +17,13 @@ ENV/
 *.sqlite3
 data/*.db
 
-# IDE
+# IDE / Editor
 .vscode/
 .idea/
 *.swp
 *.swo
 *~
-
+ 
 # OS
 .DS_Store
 Thumbs.db
