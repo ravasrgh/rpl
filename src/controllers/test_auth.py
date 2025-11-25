@@ -1,8 +1,8 @@
 import sys
 from PyQt6.QtWidgets import QApplication
 from src.controllers.auth_controller import AuthControll
-from src.view.login_ui import LoginUI
-from src.view.register_ui import RegisterUI
+from src.views.login_ui import LoginUI
+from src.views.register_ui import RegisterUI
 from src.models.user import User
 
 def seed_dummy_users():
@@ -28,7 +28,7 @@ def seed_dummy_users():
 def main():
     seed_dummy_users()
     app = QApplication(sys.argv)
-    
+
     login_ui = LoginUI()
     register_ui = RegisterUI()
 

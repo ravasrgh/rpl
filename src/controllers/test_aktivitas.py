@@ -6,7 +6,7 @@ sys.path.insert(0, ROOT)
 sys.path.insert(0, os.path.join(ROOT, "src", "view"))
 
 from src.database import db_manager
-from src.view.aktivitas_ui import AktivitasUI
+from src.views.aktivitas_ui import AktivitasUI
 from src.controllers.aktivitas_controller import AktivitasController
 
 def seed_dummy():

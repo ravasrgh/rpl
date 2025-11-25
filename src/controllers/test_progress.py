@@ -1,7 +1,7 @@
 import sys
 from datetime import datetime, timedelta
 from PyQt6.QtWidgets import QApplication
-from ..view.progress_ui import ProgressUI   
+from ..views.progress_ui import ProgressUI   
 from ..controllers.progress_controller import ProgressController  
 
 if __name__ == "__main__":

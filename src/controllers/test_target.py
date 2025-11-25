@@ -1,7 +1,7 @@
 import sys
 from PyQt6.QtWidgets import QApplication, QStackedWidget
-from ..view.target_ui import TargetUI
-from ..view.edit_target_ui import EditTargetUI
+from ..views.target_ui import TargetUI
+from ..views.edit_target_ui import EditTargetUI
 from ..controllers.target_controller import TargetController
 
 

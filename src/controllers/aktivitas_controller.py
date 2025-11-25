@@ -3,7 +3,7 @@ from PyQt6.QtWidgets import QStackedWidget, QMessageBox
 from ..models.aktivitas import Aktivitas
 from ..utils.validator import ValidationError
 from ..utils.helpers import trim_string, safe_int, get_current_date
-from ..view.tambah_aktivitas_ui import TambahAktivitasUI
+from ..views.tambah_aktivitas_ui import TambahAktivitasUI
 
 class AktivitasController:
     def __init__(self, aktivitas_UI):
