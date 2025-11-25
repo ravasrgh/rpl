@@ -1,6 +1,6 @@
 """
 UI Testing Suite untuk Healthy Buddy Application
-Full integrated testing tanpa sidebar testing - UI ditampilkan secara penuh
+Versi Updated: Dengan fitur Sidebar Highlight Otomatis
 """
 
 import sys
@@ -8,8 +8,9 @@ from PyQt6.QtWidgets import (QApplication, QMainWindow, QWidget, QStackedWidget,
                              QMessageBox, QMenuBar, QMenu)
 from PyQt6.QtCore import Qt
 from PyQt6.QtGui import QAction, QKeySequence
+from PyQt6.QtGui import QFont
 
-# Import semua UI components
+# Import UI components untuk Pengguna
 try:
     from login_ui import LoginUI
     from register_ui import RegisterUI
@@ -24,26 +25,34 @@ try:
     from profile_ui import ProfileUI
     from notifikasi_ui import NotifikasiUI
     from setelan_ui import SetelanUI
+    from bimbingan_ui import BimbinganUI
+    
+    # Import UI components untuk Mentor
+    from pantau_ui import PantauUI
+    from anak_didik_ui import AnakDidikUI
+    from feedback_ui import FeedbackUI
+    
 except ImportError as e:
     print(f"Error importing UI modules: {e}")
-    print("Pastikan semua file UI berada dalam folder yang sama dengan file testing ini")
-    sys.exit(1)
+    # Untuk keperluan demonstrasi jika file lain tidak ada, script tidak langsung crash
+    pass
 
 
-class IntegratedUITester(QMainWindow):
-    """Main window untuk testing semua UI dengan integrasi penuh - tanpa sidebar testing"""
+class MultiActorTester(QMainWindow):
+    """Main window untuk testing dengan support multi-aktor"""
     
     def __init__(self):
         super().__init__()
-        self.setWindowTitle("Healthy Buddy - Testing Mode")
+        self.setWindowTitle("Healthy Buddy - Multi-Actor Testing Mode")
         self.setGeometry(100, 100, 1280, 800)
         
         # State management
         self.current_user = None
+        self.current_role = None  # 'pengguna' atau 'mentor'
         self.is_logged_in = False
         
-        # UI indices
-        self.UI_INDICES = {
+        # UI indices untuk Pengguna
+        self.PENGGUNA_INDICES = {
             'login': 0,
             'register': 1,
             'dashboard': 2,
@@ -56,24 +65,56 @@ class IntegratedUITester(QMainWindow):
             'mentor': 9,
             'profile': 10,
             'notifikasi': 11,
-            'setelan': 12
+            'setelan': 12,
+            'bimbingan': 13
+        }
+        
+        # UI indices untuk Mentor (offset by 100)
+        self.MENTOR_INDICES = {
+            'login': 0,
+            'register': 1,
+            'dashboard_mentor': 100,
+            'pantau': 101,
+            'anak_didik': 102,
+            'profile': 103,
+            'notifikasi': 104,
+            'setelan': 105,
+            'bimbingan': 106,
+            'feedback': 107
+        }
+        
+        # === MAPPING NAVIGATION KEY KE TEXT TOMBOL SIDEBAR ===
+        # Format: 'ui_key': 'Text di Tombol Sidebar'
+        self.SIDEBAR_MAPPING = {
+            # --- Pengguna ---
+            'dashboard': 'Dashboard',
+            'aktivitas': 'Aktivitas',
+            'tambah_aktivitas': 'Aktivitas',  # Sub-menu tetap highlight parent
+            'progress': 'Progress',
+            'target': 'Target',
+            'edit_target': 'Target',          # Sub-menu tetap highlight parent
+            'rekomendasi': 'Rekomendasi',
+            'mentor': 'Mentor',
+            'setelan': 'Pengaturan',
+            'notifikasi': 'Notifikasi',
+            
+            # --- Mentor ---
+            'dashboard_mentor': 'Dashboard',
+            'pantau': 'Pantau Anak Didik',
+            'anak_didik': 'Anak Didik',
+            'bimbingan': 'Daftar Bimbingan', # Sesuaikan dengan text di mentor_sidebar_ui
         }
         
         self.setup_ui()
         
     def setup_ui(self):
-        # Stacked widget sebagai central widget (tanpa styling tambahan)
         self.stacked_widget = QStackedWidget()
         self.setCentralWidget(self.stacked_widget)
         
-        # Create menu bar untuk testing navigation
         self.create_menu_bar()
-        
-        # Initialize all UIs
         self.initialize_uis()
         
-        # Set status bar
-        self.statusBar().showMessage("Ready - Testing Mode Active")
+        self.statusBar().showMessage("Ready - Multi-Actor Testing Mode")
         self.statusBar().setStyleSheet("""
             QStatusBar {
                 background-color: #F5F5F5;
@@ -84,7 +125,6 @@ class IntegratedUITester(QMainWindow):
         """)
         
     def create_menu_bar(self):
-        """Create menu bar untuk quick navigation saat testing"""
         menubar = self.menuBar()
         menubar.setStyleSheet("""
             QMenuBar {
@@ -95,24 +135,9 @@ class IntegratedUITester(QMainWindow):
             }
             QMenuBar::item {
                 background-color: transparent;
-                color: #212121;
                 padding: 6px 12px;
-                font-size: 10pt;
             }
             QMenuBar::item:selected {
-                background-color: #E3F2FD;
-                color: #1976D2;
-                border-radius: 4px;
-            }
-            QMenu {
-                background-color: #FFFFFF;
-                color: #212121;
-                border: 1px solid #E0E0E0;
-            }
-            QMenu::item {
-                padding: 8px 30px;
-            }
-            QMenu::item:selected {
                 background-color: #E3F2FD;
                 color: #1976D2;
             }
@@ -121,45 +146,26 @@ class IntegratedUITester(QMainWindow):
         # Testing Menu
         test_menu = menubar.addMenu("🧪 Testing")
         
-        quick_login = QAction("🔑 Quick Login", self)
-        quick_login.setShortcut(QKeySequence("Ctrl+L"))
-        quick_login.triggered.connect(self.quick_login)
-        test_menu.addAction(quick_login)
+        quick_pengguna = QAction("👤 Quick Login as Pengguna", self)
+        quick_pengguna.setShortcut(QKeySequence("Ctrl+U"))
+        quick_pengguna.triggered.connect(lambda: self.quick_login('pengguna'))
+        test_menu.addAction(quick_pengguna)
+        
+        quick_mentor = QAction("👨‍🏫 Quick Login as Mentor", self)
+        quick_mentor.setShortcut(QKeySequence("Ctrl+M"))
+        quick_mentor.triggered.connect(lambda: self.quick_login('mentor'))
+        test_menu.addAction(quick_mentor)
+        
+        test_menu.addSeparator()
         
         logout_action = QAction("🚪 Logout", self)
         logout_action.setShortcut(QKeySequence("Ctrl+Q"))
         logout_action.triggered.connect(self.handle_logout)
         test_menu.addAction(logout_action)
         
-        test_menu.addSeparator()
-        
-        about_action = QAction("ℹ️ About Testing", self)
-        about_action.triggered.connect(self.show_about)
-        test_menu.addAction(about_action)
-        
-        # Navigate Menu
-        nav_menu = menubar.addMenu("📍 Navigate")
-        
-        nav_items = [
-            ("Login", "login", "Ctrl+1"),
-            ("Register", "register", "Ctrl+2"),
-            ("Dashboard", "dashboard", "Ctrl+3"),
-            ("Aktivitas", "aktivitas", "Ctrl+4"),
-            ("Progress", "progress", "Ctrl+5"),
-            ("Target", "target", "Ctrl+6"),
-            ("Rekomendasi", "rekomendasi", "Ctrl+7"),
-            ("Mentor", "mentor", "Ctrl+8"),
-            ("Profile", "profile", "Ctrl+9"),
-            ("Notifikasi", "notifikasi", "Ctrl+0"),
-            ("Setelan", "setelan", "Ctrl+Shift+S"),
-        ]
-        
-        for label, ui_key, shortcut in nav_items:
-            action = QAction(label, self)
-            if shortcut:
-                action.setShortcut(QKeySequence(shortcut))
-            action.triggered.connect(lambda checked, key=ui_key: self.navigate_to(key))
-            nav_menu.addAction(action)
+        # Navigate Menu - Dynamic based on role
+        self.nav_menu = menubar.addMenu("📍 Navigate")
+        self.update_nav_menu()
         
         # Status Menu
         status_menu = menubar.addMenu("📊 Status")
@@ -167,119 +173,227 @@ class IntegratedUITester(QMainWindow):
         self.status_action.setEnabled(False)
         status_menu.addAction(self.status_action)
         
-    def initialize_uis(self):
-        """Initialize semua UI dan connect signals"""
+    def update_nav_menu(self):
+        """Update navigation menu based on current role"""
+        self.nav_menu.clear()
         
+        if self.current_role == 'pengguna':
+            nav_items = [
+                ("Dashboard", "dashboard", "Ctrl+1"),
+                ("Aktivitas", "aktivitas", "Ctrl+2"),
+                ("Progress", "progress", "Ctrl+3"),
+                ("Target", "target", "Ctrl+4"),
+                ("Rekomendasi", "rekomendasi", "Ctrl+5"),
+                ("Daftar Mentor", "mentor", "Ctrl+6"),
+                ("Bimbingan", "bimbingan", "Ctrl+7"),
+                ("Profile", "profile", "Ctrl+8"),
+                ("Notifikasi", "notifikasi", "Ctrl+9"),
+                ("Setelan", "setelan", "Ctrl+0"),
+            ]
+        elif self.current_role == 'mentor':
+            nav_items = [
+                ("Dashboard Mentor", "dashboard_mentor", "Ctrl+1"),
+                ("Pantau Anak Didik", "pantau", "Ctrl+2"),
+                ("Anak Didik", "anak_didik", "Ctrl+3"),
+                ("Bimbingan", "bimbingan", "Ctrl+4"),
+                ("Profile", "profile", "Ctrl+5"),
+                ("Notifikasi", "notifikasi", "Ctrl+6"),
+                ("Setelan", "setelan", "Ctrl+7"),
+            ]
+        else:
+            nav_items = [
+                ("Login", "login", "Ctrl+L"),
+                ("Register", "register", "Ctrl+R"),
+            ]
+        
+        for label, ui_key, shortcut in nav_items:
+            action = QAction(label, self)
+            if shortcut:
+                action.setShortcut(QKeySequence(shortcut))
+            action.triggered.connect(lambda checked, key=ui_key: self.navigate_to(key))
+            self.nav_menu.addAction(action)
+    
+    def initialize_uis(self):
+        """Initialize all UIs for both actors"""
         try:
-            # 1. Login UI (no sidebar)
+            # === SHARED UIs (Login & Register) ===
             self.login_ui = LoginUI()
             self.login_ui.btn_login.clicked.connect(self.handle_login)
             self.login_ui.switch_to_register.connect(lambda: self.navigate_to('register'))
             self.stacked_widget.addWidget(self.login_ui)
             
-            # 2. Register UI (no sidebar)
             self.register_ui = RegisterUI()
             self.register_ui.btn_register.clicked.connect(self.handle_register)
             self.register_ui.switch_to_login.connect(lambda: self.navigate_to('login'))
             self.stacked_widget.addWidget(self.register_ui)
             
-            # 3. Dashboard UI (wrap dengan sidebar)
-            dashboard_ui = DashboardUI()
-            self.dashboard_ui_wrapper = self.create_ui_with_sidebar(dashboard_ui)
-            self.dashboard_ui = dashboard_ui  # simpan referensi inner widget
-
-            # Inisialisasi data dashboard
-            self.dashboard_ui.set_user_name("Test User")
-            self.dashboard_ui.update_steps(7500, 10000)
-            self.dashboard_ui.update_water(1800, 2500)
-            self.dashboard_ui.update_sleep(7, 8)
-            self.dashboard_ui.update_calories(450, 600)
-
-            self.stacked_widget.addWidget(self.dashboard_ui_wrapper)
+            # === PENGGUNA UIs ===
+            self.init_pengguna_uis()
             
-            # 4. Aktivitas UI (wrap dengan sidebar)
-            aktivitas_ui = AktivitasUI()
-            aktivitas_ui.btn_tambah.clicked.connect(lambda: self.navigate_to('tambah_aktivitas'))
-            self.aktivitas_ui_wrapper = self.create_ui_with_sidebar(aktivitas_ui)
-            self.aktivitas_ui = aktivitas_ui
-            self.setup_aktivitas_data()
-            self.stacked_widget.addWidget(self.aktivitas_ui_wrapper)  
+            # === MENTOR UIs ===
+            self.init_mentor_uis()
             
-            # 5. Tambah Aktivitas UI (wrap dengan sidebar)
-            tambah_aktivitas_ui = TambahAktivitasUI()
-            self.tambah_aktivitas_ui_wrapper = self.create_ui_with_sidebar(tambah_aktivitas_ui)
-            self.tambah_aktivitas_ui = tambah_aktivitas_ui
-            self.stacked_widget.addWidget(self.tambah_aktivitas_ui_wrapper)  
-            
-            # 6. Progress UI (wrap dengan sidebar)
-            self.progress_ui_wrapper = self.create_ui_with_sidebar(ProgressUI())
-            self.progress_ui = self.progress_ui_wrapper.findChild(ProgressUI)
-            self.stacked_widget.addWidget(self.progress_ui_wrapper)
-            
-            # 7. Target UI (wrap dengan sidebar)
-            target_ui = TargetUI()
-            target_ui.edit_clicked.connect(lambda: self.navigate_to('edit_target'))
-            self.target_ui_wrapper = self.create_ui_with_sidebar(target_ui)
-            self.target_ui = target_ui
-            self.stacked_widget.addWidget(self.target_ui_wrapper)
-            
-            # 8. Edit Target UI (wrap dengan sidebar)
-            edit_target_ui = EditTargetUI()
-            edit_target_ui.save_clicked.connect(self.handle_save_target)
-            edit_target_ui.back_clicked.connect(lambda: self.navigate_to('target'))
-            self.edit_target_ui_wrapper = self.create_ui_with_sidebar(edit_target_ui)
-            self.edit_target_ui = edit_target_ui
-            self.stacked_widget.addWidget(self.edit_target_ui_wrapper)
-            
-            # 9. Rekomendasi UI (wrap dengan sidebar)
-            self.rekomendasi_ui_wrapper = self.create_ui_with_sidebar(RekomendasiUI())
-            self.rekomendasi_ui = self.rekomendasi_ui_wrapper.findChild(RekomendasiUI)
-            self.stacked_widget.addWidget(self.rekomendasi_ui_wrapper)
-            
-            # 10. Daftar Mentor UI (wrap dengan sidebar)
-            mentor_ui = DaftarMentorUI()
-            mentor_ui.mentor_selected.connect(self.handle_mentor_selection)
-            self.mentor_ui_wrapper = self.create_ui_with_sidebar(mentor_ui)
-            self.daftar_mentor_ui = mentor_ui
-            self.stacked_widget.addWidget(self.mentor_ui_wrapper)
-                        
-            # 11. Profile UI (wrap dengan sidebar)
-            profile_ui = ProfileUI()
-            profile_ui.btn_save.clicked.connect(self.handle_save_profile)
-            self.profile_ui_wrapper = self.create_ui_with_sidebar(profile_ui)
-            self.profile_ui = profile_ui
-            self.setup_profile_data()
-            self.stacked_widget.addWidget(self.profile_ui_wrapper)  
-            
-            # 12. Notifikasi UI (wrap dengan sidebar)
-            notifikasi_ui = NotifikasiUI()
-            notifikasi_ui.mark_all_read.connect(self.handle_clear_notifications)
-            self.notifikasi_ui_wrapper = self.create_ui_with_sidebar(notifikasi_ui)
-            self.notifikasi_ui = notifikasi_ui
-            self.stacked_widget.addWidget(self.notifikasi_ui_wrapper)
-            
-            # 13. Setelan UI (wrap dengan sidebar)
-            setelan_ui = SetelanUI()
-            setelan_ui.save_settings.connect(self.handle_save_settings)
-            setelan_ui.reset_settings.connect(self.handle_reset_settings)
-            self.setelan_ui_wrapper = self.create_ui_with_sidebar(setelan_ui)
-            self.setelan_ui = setelan_ui
-            self.stacked_widget.addWidget(self.setelan_ui_wrapper)
-            
-            # Start with login page
+            # Start with login
             self.navigate_to('login')
             
-            print("✅ Semua UI berhasil diinisialisasi dengan integrasi penuh")
+            print("✅ Semua UI berhasil diinisialisasi (Pengguna & Mentor)")
             
         except Exception as e:
             print(f"❌ Error saat inisialisasi UI: {e}")
             import traceback
             traceback.print_exc()
     
-    def create_ui_with_sidebar(self, content_widget):
-        """Wrapper untuk menambahkan sidebar ke UI yang tidak memilikinya"""
+    def init_pengguna_uis(self):
+        """Initialize UIs for Pengguna role"""
+        
+        # Dashboard (index 2)
+        dashboard_ui = DashboardUI()
+        self.dashboard_ui_wrapper = self.create_ui_with_sidebar(dashboard_ui, role='pengguna')
+        self.dashboard_ui = dashboard_ui
+        self.dashboard_ui.set_user_name("Test Pengguna")
+        self.dashboard_ui.update_steps(7500, 10000)
+        self.dashboard_ui.update_water(1800, 2500)
+        self.dashboard_ui.update_sleep(7, 8)
+        self.dashboard_ui.update_calories(450, 600)
+        self.stacked_widget.addWidget(self.dashboard_ui_wrapper)
+        
+        # Aktivitas (index 3)
+        aktivitas_ui = AktivitasUI()
+        aktivitas_ui.btn_tambah.clicked.connect(lambda: self.navigate_to('tambah_aktivitas'))
+        self.aktivitas_ui_wrapper = self.create_ui_with_sidebar(aktivitas_ui, role='pengguna')
+        self.aktivitas_ui = aktivitas_ui
+        self.setup_aktivitas_data()
+        self.stacked_widget.addWidget(self.aktivitas_ui_wrapper)
+        
+        # Tambah Aktivitas (index 4)
+        tambah_aktivitas_ui = TambahAktivitasUI()
+        self.tambah_aktivitas_ui_wrapper = self.create_ui_with_sidebar(tambah_aktivitas_ui, role='pengguna')
+        self.stacked_widget.addWidget(self.tambah_aktivitas_ui_wrapper)
+        
+        # Progress (index 5)
+        self.progress_ui_wrapper = self.create_ui_with_sidebar(ProgressUI(), role='pengguna')
+        self.stacked_widget.addWidget(self.progress_ui_wrapper)
+        
+        # Target (index 6)
+        target_ui = TargetUI()
+        target_ui.edit_clicked.connect(lambda: self.navigate_to('edit_target'))
+        self.target_ui_wrapper = self.create_ui_with_sidebar(target_ui, role='pengguna')
+        self.stacked_widget.addWidget(self.target_ui_wrapper)
+        
+        # Edit Target (index 7)
+        edit_target_ui = EditTargetUI()
+        edit_target_ui.save_clicked.connect(self.handle_save_target)
+        edit_target_ui.back_clicked.connect(lambda: self.navigate_to('target'))
+        self.edit_target_ui_wrapper = self.create_ui_with_sidebar(edit_target_ui, role='pengguna')
+        self.stacked_widget.addWidget(self.edit_target_ui_wrapper)
+        
+        # Rekomendasi (index 8)
+        self.rekomendasi_ui_wrapper = self.create_ui_with_sidebar(RekomendasiUI(), role='pengguna')
+        self.stacked_widget.addWidget(self.rekomendasi_ui_wrapper)
+        
+        # Daftar Mentor (index 9)
+        mentor_ui = DaftarMentorUI()
+        mentor_ui.mentor_selected.connect(self.handle_mentor_selection)
+        self.daftar_mentor_ui_wrapper = self.create_ui_with_sidebar(mentor_ui, role='pengguna')
+        self.stacked_widget.addWidget(self.daftar_mentor_ui_wrapper)
+        
+        # Profile (index 10)
+        profile_ui = ProfileUI()
+        profile_ui.btn_save.clicked.connect(self.handle_save_profile)
+        self.profile_ui_wrapper = self.create_ui_with_sidebar(profile_ui, role='pengguna')
+        self.profile_ui = profile_ui
+        self.setup_profile_data()
+        self.stacked_widget.addWidget(self.profile_ui_wrapper)
+        
+        # Notifikasi (index 11)
+        notifikasi_ui = NotifikasiUI()
+        notifikasi_ui.mark_all_read.connect(self.handle_clear_notifications)
+        self.notifikasi_ui_wrapper = self.create_ui_with_sidebar(notifikasi_ui, role='pengguna')
+        self.stacked_widget.addWidget(self.notifikasi_ui_wrapper)
+        
+        # Setelan (index 12)
+        setelan_ui = SetelanUI()
+        setelan_ui.save_settings.connect(self.handle_save_settings)
+        setelan_ui.reset_settings.connect(self.handle_reset_settings)
+        self.setelan_ui_wrapper = self.create_ui_with_sidebar(setelan_ui, role='pengguna')
+        self.stacked_widget.addWidget(self.setelan_ui_wrapper)
+        
+        # Bimbingan (index 13)
+        bimbingan_ui = BimbinganUI()
+        self.bimbingan_ui_wrapper = self.create_ui_with_sidebar(bimbingan_ui, role='pengguna')
+        self.stacked_widget.addWidget(self.bimbingan_ui_wrapper)
+    
+    def init_mentor_uis(self):
+        """Initialize UIs for Mentor role"""
+        
+        # Dashboard Mentor (index 100)
+        dashboard_mentor_placeholder = QWidget()
+        from PyQt6.QtWidgets import QVBoxLayout, QLabel
+        layout = QVBoxLayout(dashboard_mentor_placeholder)
+        label = QLabel("Dashboard Mentor\n\n(Akan diimplementasikan oleh teman Anda)")
+        label.setFont(QFont("Segoe UI", 16))
+        label.setAlignment(Qt.AlignmentFlag.AlignCenter)
+        layout.addWidget(label)
+        self.dashboard_mentor_wrapper = self.create_ui_with_sidebar(dashboard_mentor_placeholder, role='mentor')
+        
+        # Add padding to reach index 100
+        while self.stacked_widget.count() < 100:
+            self.stacked_widget.addWidget(QWidget())
+        
+        self.stacked_widget.addWidget(self.dashboard_mentor_wrapper)
+        
+        # Pantau Anak Didik (index 101)
+        pantau_ui = PantauUI()
+        pantau_ui.anak_didik_selected.connect(self.handle_pantau_selection)
+        self.pantau_ui_wrapper = self.create_ui_with_sidebar(pantau_ui, role='mentor')
+        self.stacked_widget.addWidget(self.pantau_ui_wrapper)
+        
+        # Anak Didik (index 102)
+        anak_didik_ui = AnakDidikUI()
+        anak_didik_ui.save_clicked.connect(self.handle_anak_didik_save)
+        self.anak_didik_ui_wrapper = self.create_ui_with_sidebar(anak_didik_ui, role='mentor')
+        self.stacked_widget.addWidget(self.anak_didik_ui_wrapper)
+        
+        # Profile Mentor (index 103)
+        profile_mentor_ui = ProfileUI()
+        profile_mentor_ui.btn_save.clicked.connect(self.handle_save_profile)
+        self.profile_mentor_ui_wrapper = self.create_ui_with_sidebar(profile_mentor_ui, role='mentor')
+        self.setup_mentor_profile_data(profile_mentor_ui)
+        self.stacked_widget.addWidget(self.profile_mentor_ui_wrapper)
+        
+        # Notifikasi Mentor (index 104)
+        notifikasi_mentor_ui = NotifikasiUI()
+        notifikasi_mentor_ui.mark_all_read.connect(self.handle_clear_notifications)
+        self.notifikasi_mentor_ui_wrapper = self.create_ui_with_sidebar(notifikasi_mentor_ui, role='mentor')
+        self.stacked_widget.addWidget(self.notifikasi_mentor_ui_wrapper)
+        
+        # Setelan Mentor (index 105)
+        setelan_mentor_ui = SetelanUI()
+        setelan_mentor_ui.save_settings.connect(self.handle_save_settings)
+        setelan_mentor_ui.reset_settings.connect(self.handle_reset_settings)
+        self.setelan_mentor_ui_wrapper = self.create_ui_with_sidebar(setelan_mentor_ui, role='mentor')
+        self.stacked_widget.addWidget(self.setelan_mentor_ui_wrapper)
+        
+        # Bimbingan Mentor (index 106)
+        bimbingan_mentor_ui = BimbinganUI()
+        # HUBUNGKAN SINYAL NAVIGASI KE FEEDBACK
+        bimbingan_mentor_ui.open_feedback_page.connect(self.handle_open_feedback)
+
+        self.bimbingan_mentor_ui_wrapper = self.create_ui_with_sidebar(bimbingan_mentor_ui, role='mentor')
+        self.stacked_widget.addWidget(self.bimbingan_mentor_ui_wrapper)
+
+        # Feedback UI (index 107) -> Tambahkan ini
+        self.feedback_ui = FeedbackUI()
+        self.feedback_ui.back_clicked.connect(lambda: self.navigate_to('bimbingan'))
+        self.feedback_ui.submit_clicked.connect(self.handle_submit_feedback)
+
+        # Feedback UI juga butuh sidebar agar konsisten
+        self.feedback_ui_wrapper = self.create_ui_with_sidebar(self.feedback_ui, role='mentor')
+        self.stacked_widget.addWidget(self.feedback_ui_wrapper)
+    
+    def create_ui_with_sidebar(self, content_widget, role='pengguna'):
+        """Create UI with appropriate sidebar based on role"""
         from PyQt6.QtWidgets import QHBoxLayout
-        from sidebar_ui import SidebarNavigation as Sidebar
         
         wrapper = QWidget()
         wrapper.setStyleSheet("background-color: #FFFFFF;")
@@ -288,21 +402,31 @@ class IntegratedUITester(QMainWindow):
         layout.setContentsMargins(0, 0, 0, 0)
         layout.setSpacing(0)
         
-        # Add sidebar
-        sidebar = Sidebar()
-        self.setup_sidebar_connections_direct(sidebar)
+        # Create appropriate sidebar based on role
+        if role == 'mentor':
+            try:
+                from mentor_sidebar_ui import MentorSidebarNavigation
+                sidebar = MentorSidebarNavigation()
+                self.setup_mentor_sidebar_connections(sidebar)
+            except ImportError:
+                from sidebar_ui import SidebarNavigation
+                sidebar = SidebarNavigation()
+                self.setup_mentor_sidebar_connections(sidebar)
+        else:
+            from sidebar_ui import SidebarNavigation
+            sidebar = SidebarNavigation()
+            self.setup_pengguna_sidebar_connections(sidebar)
+        
         layout.addWidget(sidebar)
-        
-        # Store sidebar reference untuk update nanti
-        wrapper.sidebar = sidebar
-        
-        # Add content
         layout.addWidget(content_widget)
+        
+        # PENTING: Simpan referensi sidebar di wrapper agar bisa diakses navigate_to
+        wrapper.sidebar = sidebar
+        wrapper.role = role
         
         return wrapper
     
-    def setup_sidebar_connections_direct(self, sidebar):
-        """Setup koneksi untuk sidebar yang dibuat manual"""
+    def setup_pengguna_sidebar_connections(self, sidebar):
         sidebar.dashboard_clicked.connect(lambda: self.navigate_to('dashboard'))
         sidebar.aktivitas_clicked.connect(lambda: self.navigate_to('aktivitas'))
         sidebar.progress_clicked.connect(lambda: self.navigate_to('progress'))
@@ -314,37 +438,23 @@ class IntegratedUITester(QMainWindow):
         sidebar.profile_clicked.connect(lambda: self.navigate_to('profile'))
         sidebar.logout_clicked.connect(self.handle_logout)
     
-    def setup_sidebar_connections(self, ui_widget):
-        """Setup koneksi navigasi untuk UI yang memiliki sidebar"""
-        if not hasattr(ui_widget, 'sidebar'):
-            return
-            
-        sidebar = ui_widget.sidebar
+    def setup_mentor_sidebar_connections(self, sidebar):
+        sidebar.dashboard_clicked.connect(lambda: self.navigate_to('dashboard_mentor'))
+        sidebar.profile_clicked.connect(lambda: self.navigate_to('profile'))
         
-        # Connect all sidebar navigation signals
-        if hasattr(sidebar, 'dashboard_clicked'):
-            sidebar.dashboard_clicked.connect(lambda: self.navigate_to('dashboard'))
-        if hasattr(sidebar, 'aktivitas_clicked'):
-            sidebar.aktivitas_clicked.connect(lambda: self.navigate_to('aktivitas'))
-        if hasattr(sidebar, 'progress_clicked'):
-            sidebar.progress_clicked.connect(lambda: self.navigate_to('progress'))
-        if hasattr(sidebar, 'target_clicked'):
-            sidebar.target_clicked.connect(lambda: self.navigate_to('target'))
-        if hasattr(sidebar, 'rekomendasi_clicked'):
-            sidebar.rekomendasi_clicked.connect(lambda: self.navigate_to('rekomendasi'))
-        if hasattr(sidebar, 'mentor_clicked'):
-            sidebar.mentor_clicked.connect(lambda: self.navigate_to('mentor'))
-        if hasattr(sidebar, 'settings_clicked'):
-            sidebar.settings_clicked.connect(lambda: self.navigate_to('setelan'))
-        if hasattr(sidebar, 'notification_clicked'):
-            sidebar.notification_clicked.connect(lambda: self.navigate_to('notifikasi'))
-        if hasattr(sidebar, 'profile_clicked'):
-            sidebar.profile_clicked.connect(lambda: self.navigate_to('profile'))
-        if hasattr(sidebar, 'logout_clicked'):
-            sidebar.logout_clicked.connect(self.handle_logout)
+        # Check signals existence to avoid crashes if UI is outdated
+        if hasattr(sidebar, 'pantau_clicked'):
+            sidebar.pantau_clicked.connect(lambda: self.navigate_to('pantau'))
+        if hasattr(sidebar, 'anak_didik_clicked'):
+            sidebar.anak_didik_clicked.connect(lambda: self.navigate_to('anak_didik'))
+        if hasattr(sidebar, 'bimbingan_clicked'):
+            sidebar.bimbingan_clicked.connect(lambda: self.navigate_to('bimbingan'))
+        
+        sidebar.settings_clicked.connect(lambda: self.navigate_to('setelan'))
+        sidebar.notification_clicked.connect(lambda: self.navigate_to('notifikasi'))
+        sidebar.logout_clicked.connect(self.handle_logout)
     
     def setup_aktivitas_data(self):
-        """Setup data dummy untuk aktivitas"""
         self.aktivitas_ui.update_summary_data(8, 320, 1500)
         dummy_activities = [
             ("Senin, 20 Nov 2025", "Lari Pagi", 30, "Tinggi", 300, "Latihan cardio pagi"),
@@ -356,96 +466,80 @@ class IntegratedUITester(QMainWindow):
             self.aktivitas_ui.add_activity_item(*activity)
     
     def setup_profile_data(self):
-        """Setup data dummy untuk profile"""
         dummy_profile = {
-            "name": "Test User",
+            "name": "Test Pengguna",
             "nickname": "Tester",
-            "bio": "Testing the Healthy Buddy application",
+            "bio": "Testing Healthy Buddy as Pengguna",
             "gender": "L",
             "age": 25,
             "height": 170,
             "weight": 65,
-            "history": "Tidak ada riwayat penyakit serius",
+            "history": "Tidak ada riwayat penyakit",
             "alergi": "Tidak ada alergi"
         }
         self.profile_ui.set_profile_data(dummy_profile)
     
-    def navigate_to(self, ui_name):
-        """Navigate to specific UI"""
-        if ui_name in self.UI_INDICES:
-            index = self.UI_INDICES[ui_name]
-            self.stacked_widget.setCurrentIndex(index)
-            self.statusBar().showMessage(f"Current Page: {ui_name.replace('_', ' ').title()}")
-            
-            # Update sidebar highlight untuk UI yang aktif
-            self.update_sidebar_highlight(ui_name)
-            
-            print(f"📍 Navigated to: {ui_name}")
-    
-    def update_sidebar_highlight(self, ui_name):
-        """Update highlight pada sidebar sesuai halaman aktif"""
-        # Mapping nama UI ke nama menu di sidebar
-        menu_mapping = {
-            'dashboard': 'Dashboard',
-            'aktivitas': 'Aktivitas',
-            'tambah_aktivitas': 'Aktivitas',  # Masih di context Aktivitas
-            'progress': 'Progress',
-            'target': 'Target',
-            'edit_target': 'Target',  # Masih di context Target
-            'rekomendasi': 'Rekomendasi',
-            'mentor': 'Mentor',
-            'profile': 'Profile',
-            'notifikasi': 'Notifikasi',
-            'setelan': 'Pengaturan'
+    def setup_mentor_profile_data(self, profile_ui):
+        dummy_profile = {
+            "name": "Mentor Fayyaz",
+            "nickname": "Fayyaz",
+            "bio": "Mentor kesehatan berpengalaman 5 tahun",
+            "gender": "L",
+            "age": 30,
+            "height": 175,
+            "weight": 70,
+            "history": "Tidak ada riwayat penyakit",
+            "alergi": "Tidak ada alergi"
         }
-        
-        menu_name = menu_mapping.get(ui_name, 'Dashboard')
-        
-        # Update sidebar untuk UI dengan wrapper
-        if ui_name == 'dashboard':
-            if hasattr(self.dashboard_ui_wrapper, 'sidebar'):
-                self.dashboard_ui_wrapper.sidebar.set_active_menu(menu_name)
-        elif ui_name == 'aktivitas':
-            if hasattr(self.aktivitas_ui_wrapper, 'sidebar'):
-                self.aktivitas_ui_wrapper.sidebar.set_active_menu(menu_name)
-        elif ui_name == 'tambah_aktivitas':
-            if hasattr(self.tambah_aktivitas_ui_wrapper, 'sidebar'):
-                self.tambah_aktivitas_ui_wrapper.sidebar.set_active_menu(menu_name)
-        elif ui_name == 'profile':
-            if hasattr(self.profile_ui_wrapper, 'sidebar'):
-                self.profile_ui_wrapper.sidebar.set_active_menu(menu_name)
-        elif ui_name == 'progress':
-            if hasattr(self.progress_ui_wrapper, 'sidebar'):
-                self.progress_ui_wrapper.sidebar.set_active_menu(menu_name)
-        elif ui_name == 'target':
-            if hasattr(self.target_ui_wrapper, 'sidebar'):
-                self.target_ui_wrapper.sidebar.set_active_menu(menu_name)
-        elif ui_name == 'edit_target':
-            if hasattr(self.edit_target_ui_wrapper, 'sidebar'):
-                self.edit_target_ui_wrapper.sidebar.set_active_menu(menu_name)
-        elif ui_name == 'rekomendasi':
-            if hasattr(self.rekomendasi_ui_wrapper, 'sidebar'):
-                self.rekomendasi_ui_wrapper.sidebar.set_active_menu(menu_name)
-        elif ui_name == 'mentor':
-            if hasattr(self.mentor_ui_wrapper, 'sidebar'):
-                self.mentor_ui_wrapper.sidebar.set_active_menu(menu_name)
-        elif ui_name == 'notifikasi':
-            if hasattr(self.notifikasi_ui_wrapper, 'sidebar'):
-                self.notifikasi_ui_wrapper.sidebar.set_active_menu(menu_name)
-        elif ui_name == 'setelan':
-            if hasattr(self.setelan_ui_wrapper, 'sidebar'):
-                self.setelan_ui_wrapper.sidebar.set_active_menu(menu_name)
+        profile_ui.set_profile_data(dummy_profile)
     
-    def quick_login(self):
-        """Quick login untuk testing"""
-        self.current_user = "Test User"
+    def navigate_to(self, ui_name):
+        """Navigate to specific UI and Update Sidebar Highlight"""
+        if not self.is_logged_in and ui_name not in ['login', 'register']:
+            self.show_notification("⚠️ Access Denied", "Please login first")
+            return
+        
+        indices = self.MENTOR_INDICES if self.current_role == 'mentor' else self.PENGGUNA_INDICES
+        
+        if ui_name in indices:
+            index = indices[ui_name]
+            self.stacked_widget.setCurrentIndex(index)
+            
+            # === LOGIKA HIGHLIGHT SIDEBAR ===
+            # Ambil widget yang sedang ditampilkan
+            current_widget = self.stacked_widget.currentWidget()
+            
+            # Cek apakah widget memiliki referensi sidebar (diset di create_ui_with_sidebar)
+            if hasattr(current_widget, 'sidebar'):
+                # Cari nama tombol berdasarkan ui_name di SIDEBAR_MAPPING
+                button_name = self.SIDEBAR_MAPPING.get(ui_name)
+                
+                # Jika ada mappingnya, aktifkan tombol tersebut
+                if button_name:
+                    current_widget.sidebar.set_active_menu(button_name)
+                else:
+                    # Jika tidak ada di mapping (misal profile), matikan semua highlight
+                    current_widget.sidebar.set_active_menu("")
+            
+            self.statusBar().showMessage(f"Current: {ui_name.replace('_', ' ').title()} ({self.current_role or 'guest'})")
+            print(f"📍 Navigated to: {ui_name} (role: {self.current_role})")
+    
+    def quick_login(self, role):
+        self.current_role = role
+        if role == 'mentor':
+            self.current_user = "Mentor Fayyaz"
+            dashboard = 'dashboard_mentor'
+        else:
+            self.current_user = "Test Pengguna"
+            dashboard = 'dashboard'
+        
         self.is_logged_in = True
         self.update_login_status()
-        self.navigate_to('dashboard')
-        self.show_notification("✅ Quick Login Successful", "Logged in as Test User")
+        self.update_nav_menu()
+        self.navigate_to(dashboard)
+        self.show_notification("✅ Quick Login", f"Logged in as {role}: {self.current_user}")
     
     def handle_login(self):
-        """Handle login button click"""
         username = self.login_ui.input_user.text()
         password = self.login_ui.input_pass.text()
         
@@ -453,39 +547,34 @@ class IntegratedUITester(QMainWindow):
             self.show_notification("⚠️ Login Failed", "Please enter username and password")
             return
         
-        # Simulate successful login
+        if "mentor" in username.lower():
+            self.current_role = 'mentor'
+            dashboard = 'dashboard_mentor'
+        else:
+            self.current_role = 'pengguna'
+            dashboard = 'dashboard'
+        
         self.current_user = username
         self.is_logged_in = True
         self.update_login_status()
-        self.navigate_to('dashboard')
-        self.show_notification("✅ Login Successful", f"Welcome back, {username}!")
-        
-        # Update dashboard with user data
-        self.dashboard_ui.set_user_name(username)
+        self.update_nav_menu()
+        self.navigate_to(dashboard)
+        self.show_notification("✅ Login Successful", f"Welcome {username} ({self.current_role})!")
     
     def handle_register(self):
-        """Handle register button click"""
         name = self.register_ui.input_name.text()
-        email = self.register_ui.input_email.text()
-        username = self.register_ui.input_user.text()
-        password = self.register_ui.input_pass.text()
-        
-        if not all([name, email, username, password]):
+        if not name:
             self.show_notification("⚠️ Registration Failed", "Please fill all fields")
             return
         
-        self.show_notification("✅ Registration Successful", f"Account created for {username}!")
+        self.show_notification("✅ Registration Successful", f"Account created for {name}!")
         self.navigate_to('login')
-        
-        # Pre-fill login form
-        self.login_ui.input_user.setText(username)
     
     def handle_logout(self):
-        """Handle logout"""
         if not self.is_logged_in:
             self.show_notification("ℹ️ Info", "You are not logged in")
             return
-            
+        
         reply = QMessageBox.question(
             self,
             "Confirm Logout",
@@ -495,153 +584,87 @@ class IntegratedUITester(QMainWindow):
         
         if reply == QMessageBox.StandardButton.Yes:
             self.current_user = None
+            self.current_role = None
             self.is_logged_in = False
             self.update_login_status()
+            self.update_nav_menu()
             self.navigate_to('login')
             self.show_notification("👋 Logged Out", "See you next time!")
     
-    def handle_save_activity(self):
-        """Handle save activity"""
-        data = self.tambah_aktivitas_ui.get_activity_data()
-        
-        if not data['type'] or not data['duration']:
-            self.show_notification("⚠️ Validation Error", "Please fill activity type and duration")
-            return
-        
-        self.show_notification("✅ Activity Saved", f"Activity '{data['type']}' has been saved!")
-        self.tambah_aktivitas_ui.clear_form()
-        self.navigate_to('aktivitas')
-    
     def handle_save_target(self, data):
-        """Handle save target"""
-        self.show_notification("✅ Target Updated", "Your daily targets have been updated!")
+        self.show_notification("✅ Target Updated", "Your targets have been saved!")
         self.navigate_to('target')
     
     def handle_save_profile(self):
-        """Handle save profile"""
-        data = self.profile_ui.get_profile_data()
         self.show_notification("✅ Profile Saved", "Your profile has been updated!")
-        print(f"Profile data: {data}")
     
     def handle_mentor_selection(self, mentor_ids):
-        """Handle mentor selection"""
-        self.show_notification("✅ Mentors Selected", f"You have selected {len(mentor_ids)} mentor(s)")
+        self.show_notification("✅ Mentors Selected", f"Selected {len(mentor_ids)} mentor(s)")
     
     def handle_clear_notifications(self):
-        """Handle clear all notifications"""
-        reply = QMessageBox.question(
-            self,
-            "Clear Notifications",
-            "Are you sure you want to clear all notifications?",
-            QMessageBox.StandardButton.Yes | QMessageBox.StandardButton.No
-        )
-        
-        if reply == QMessageBox.StandardButton.Yes:
-            self.notifikasi_ui.clear_all_notifications()
-            self.show_notification("✅ Cleared", "All notifications have been cleared")
+        self.show_notification("✅ Cleared", "All notifications cleared")
     
     def handle_save_settings(self, settings):
-        """Handle save settings"""
-        print(f"Settings saved: {settings}")
+        self.show_notification("✅ Settings Saved", "Settings updated successfully")
     
     def handle_reset_settings(self):
-        """Handle reset settings"""
-        print("Settings reset to default")
+        self.show_notification("🔄 Settings Reset", "Settings restored to default")
+    
+    def handle_pantau_selection(self, nama):
+        self.show_notification("👤 Monitoring", f"Now monitoring: {nama}")
+    
+    def handle_anak_didik_save(self, data):
+        accepted_count = len(data)
+        self.show_notification("✅ Saved", f"Accepted {accepted_count} student(s)")
     
     def update_login_status(self):
-        """Update login status display"""
         if self.is_logged_in:
-            self.status_action.setText(f"Status: Logged In as {self.current_user}")
+            self.status_action.setText(f"Status: {self.current_user} ({self.current_role})")
         else:
             self.status_action.setText("Status: Not Logged In")
     
     def show_notification(self, title, message):
-        """Show notification message"""
         msg = QMessageBox(self)
         msg.setWindowTitle(title)
         msg.setText(message)
         msg.setIcon(QMessageBox.Icon.Information)
-        msg.setStandardButtons(QMessageBox.StandardButton.Ok)
-        msg.setStyleSheet("""
-            QMessageBox {
-                background-color: white;
-            }
-            QMessageBox QLabel {
-                color: #212121;
-                font-size: 12pt;
-            }
-            QPushButton {
-                background-color: #2196F3;
-                color: white;
-                border: none;
-                border-radius: 6px;
-                padding: 8px 20px;
-                font-weight: bold;
-            }
-            QPushButton:hover {
-                background-color: #1976D2;
-            }
-        """)
         msg.exec()
         print(f"📢 {title}: {message}")
-    
-    def show_about(self):
-        """Show about testing dialog"""
-        about_text = """
-        <h2>🧪 Healthy Buddy Testing Suite</h2>
-        <p><b>Version:</b> 1.0.0</p>
-        <p><b>Mode:</b> Integrated Testing</p>
-        
-        <h3>🎯 Features:</h3>
-        <ul>
-            <li>Full UI integration</li>
-            <li>Working navigation between pages</li>
-            <li>Interactive buttons and forms</li>
-            <li>Login/Logout system</li>
-            <li>Data flow between UIs</li>
-        </ul>
-        
-        <h3>⌨️ Keyboard Shortcuts:</h3>
-        <ul>
-            <li><b>Ctrl+L</b> - Quick Login</li>
-            <li><b>Ctrl+Q</b> - Logout</li>
-            <li><b>Ctrl+1-9,0</b> - Navigate to UIs</li>
-        </ul>
-        
-        <p style="margin-top: 20px;"><i>Use the menu bar for quick navigation during testing.</i></p>
-        """
-        
-        msg = QMessageBox(self)
-        msg.setWindowTitle("About Testing Suite")
-        msg.setText(about_text)
-        msg.setTextFormat(Qt.TextFormat.RichText)
-        msg.setIcon(QMessageBox.Icon.Information)
-        msg.exec()
+
+    def handle_open_feedback(self, student_data):
+        """Dipanggil saat tombol 'Beri Feedback' di BimbinganUI diklik"""
+        # Set data siswa ke halaman Feedback
+        self.feedback_ui.set_student_data(student_data)
+        # Pindah halaman
+        self.navigate_to('feedback')
+
+    def handle_submit_feedback(self, data):
+        """Dipanggil saat tombol Kirim di FeedbackUI diklik"""
+        self.show_notification("✅ Feedback Terkirim", 
+                            f"Feedback untuk {data['student_name']} berhasil disimpan!")
+        print("Data Feedback:", data) # Untuk debug
+
+        # Kembali ke halaman daftar bimbingan
+        self.navigate_to('bimbingan')
 
 
 def main():
-    """Main function untuk menjalankan Integrated UI Testing Suite"""
     app = QApplication(sys.argv)
-    
-    # Set application style
     app.setStyle("Fusion")
     
-    # Create and show main window
-    window = IntegratedUITester()
+    window = MultiActorTester()
     window.show()
     
     print("=" * 70)
-    print("🧪 INTEGRATED UI TESTING SUITE - HEALTHY BUDDY")
+    print("🧪 MULTI-ACTOR TESTING SUITE - HEALTHY BUDDY")
     print("=" * 70)
     print("✅ Application started successfully")
-    print("📋 Total UIs available: 13")
-    print("🔗 All UIs are fully integrated")
+    print("👥 Actors: Pengguna & Mentor")
     print("")
     print("💡 Quick Commands:")
-    print("   • Press Ctrl+L for Quick Login")
-    print("   • Use Menu Bar for navigation")
-    print("   • All buttons and forms are interactive")
-    print("   • Sidebar navigation works in all pages")
+    print("   • Ctrl+U: Quick Login as Pengguna")
+    print("   • Ctrl+M: Quick Login as Mentor")
+    print("   • Ctrl+Q: Logout")
     print("=" * 70)
     
     sys.exit(app.exec())

@@ -168,58 +168,61 @@ class SidebarNavigation(QWidget):
         return header
 
     def create_profile_section(self):
-        """Profile card kecil dengan foto & tombol"""
+        """Profile card kecil dengan foto & tombol (Updated: Symmetrical Center)"""
         profile_frame = QFrame()
         profile_frame.setStyleSheet("""
             QFrame {
                 border: none;
                 padding: 0;
+                background-color: transparent;
             }
         """)
+        
+        # Gunakan QVBoxLayout
         layout = QVBoxLayout(profile_frame)
-        
-        # Margin kiri/kanan disamakan agar area tengah seimbang
-        layout.setContentsMargins(0, 4, 0, 10) 
+        # Set margin kiri/kanan 0 agar alignment center bekerja dari lebar penuh sidebar
+        layout.setContentsMargins(0, 10, 0, 15)
         layout.setSpacing(10)
-        
-        # Set alignment layout ke tengah
+        # Paksa semua item di dalam layout ini untuk rata tengah horizontal
         layout.setAlignment(Qt.AlignmentFlag.AlignHCenter)
 
-        # --- FOTO BUNDAR ---
+        # --- 1. Foto Bundar ---
         photo_frame = QFrame()
         photo_frame.setFixedSize(70, 70)
-        
-        # Ubah border-radius jadi 35px (setengah dari 70) agar bulat sempurna
+        # Perbaikan: border-radius 35px (setengah dari 70) agar benar-benar bulat
         photo_frame.setStyleSheet("""
             QFrame {
                 background-color: #E3F2FD;
-                border-radius: 35px; 
+                border-radius: 35px;
                 border: 1px solid #2196F3;
             }
         """)
+        
         photo_layout = QVBoxLayout(photo_frame)
         photo_layout.setContentsMargins(0, 0, 0, 0)
+        
         icon = QLabel("👤")
-        icon.setFont(QFont("Segoe UI Emoji", 28))
-        icon.setAlignment(Qt.AlignmentFlag.AlignCenter)
+        icon.setFont(QFont("Segoe UI Emoji", 30))
+        # Icon di dalam lingkaran juga harus rata tengah
+        icon.setAlignment(Qt.AlignmentFlag.AlignCenter) 
         photo_layout.addWidget(icon)
 
-        # Tambahkan photo_frame ke layout dengan flag AlignCenter
+        # Tambahkan frame foto ke layout utama dengan AlignHCenter
         layout.addWidget(photo_frame, 0, Qt.AlignmentFlag.AlignHCenter)
 
-        # --- TOMBOL VIEW PROFILE ---
+        # --- 2. Tombol View Profile ---
         view_profile_btn = QPushButton("View Profile")
         view_profile_btn.setFont(QFont("Segoe UI", 9, QFont.Weight.DemiBold))
         view_profile_btn.setCursor(Qt.CursorShape.PointingHandCursor)
-        view_profile_btn.setFixedHeight(32)
-        view_profile_btn.setFixedWidth(110)
+        view_profile_btn.setFixedSize(110, 34) # Ukuran tetap
+        
         view_profile_btn.setStyleSheet("""
             QPushButton {
                 background-color: #212121;
                 color: #FFFFFF;
                 border: none;
-                border-radius: 14px;
-                padding: 4px 0px; /* Padding kiri-kanan 0 agar teks auto-center */
+                border-radius: 17px; /* Setengah dari tinggi (34px) agar pill shape sempurna */
+                padding: 0px;
             }
             QPushButton:hover {
                 background-color: #424242;
@@ -230,7 +233,7 @@ class SidebarNavigation(QWidget):
         """)
         view_profile_btn.clicked.connect(self.profile_clicked.emit)
         
-        # Tambahkan tombol ke layout dengan flag AlignCenter
+        # Tambahkan tombol ke layout utama dengan AlignHCenter
         layout.addWidget(view_profile_btn, 0, Qt.AlignmentFlag.AlignHCenter)
 
         return profile_frame
