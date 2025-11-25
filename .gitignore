@@ -1,16 +1,43 @@
-# --- Python ---
+# Python
 __pycache__/
 *.py[cod]
 *$py.class
+*.so
+.Python
 
-# --- Virtual Environment (jika ada) ---
-env/
+# Virtual Environments
 venv/
+env/
+ENV/
 .venv/
 
-# --- VS Code (Setting lokal editor tidak perlu di-upload) ---
-.vscode/
+# Database
+*.db
+*.sqlite
+*.sqlite3
+data/*.db
 
-# --- Sistem Operasi (File sampah OS) ---
+# IDE / Editor
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+ 
+# OS
 .DS_Store
 Thumbs.db
+
+# Testing
+.pytest_cache/
+.coverage
+htmlcov/
+
+# Temporary files
+*.log
+tmp/
+temp/
+
+# Documentation builds
+doc/*.pdf
+!doc/DPPL.pdf
