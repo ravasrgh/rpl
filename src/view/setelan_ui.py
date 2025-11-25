@@ -132,7 +132,7 @@ class SetelanUI(QWidget):
         title_container.setSpacing(3)
 
         header = QLabel("Pengaturan")
-        header.setFont(QFont("Segoe UI", 32, QFont.Weight.Bold))
+        header.setFont(QFont("Segoe UI", 26, QFont.Weight.Bold))
         header.setStyleSheet("color: #212121;")
         title_container.addWidget(header)
 

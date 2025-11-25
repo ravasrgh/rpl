@@ -70,11 +70,6 @@ class AktivitasUI(QWidget):
         main_layout.setContentsMargins(0, 0, 0, 0)
         main_layout.setSpacing(0)
 
-        # Sidebar
-        self.sidebar = Sidebar()
-        self.sidebar.set_active_menu("Aktivitas")
-        main_layout.addWidget(self.sidebar)
-
         # Konten (scroll)
         self.setup_content_area()
         main_layout.addWidget(self.scroll_area)
@@ -134,7 +129,7 @@ class AktivitasUI(QWidget):
 
     def create_header_section(self):
         title = QLabel("Aktivitas")
-        title.setFont(QFont("Segoe UI", 28, QFont.Weight.Bold))
+        title.setFont(QFont("Segoe UI", 26, QFont.Weight.Bold))
         title.setStyleSheet("color: #212121;")
         self.content_layout.addWidget(title)
 

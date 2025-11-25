@@ -2,10 +2,13 @@ import sys
 from PyQt6.QtWidgets import (QApplication, QWidget, QVBoxLayout, QLabel, 
                              QHBoxLayout, QScrollArea, QFrame, QLineEdit, 
                              QPushButton, QTextEdit, QButtonGroup)
-from PyQt6.QtCore import Qt
-from sidebar_ui import SidebarNavigation as Sidebar
+from PyQt6.QtCore import Qt, pyqtSignal
+from PyQt6.QtGui import QFont
 
 class TambahAktivitasUI(QWidget):
+    # DEFINE SIGNAL AGAR BISA DITANGKAP DI TESTING.PY
+    back_clicked = pyqtSignal()
+
     def __init__(self):
         super().__init__()
         self.setWindowTitle("Healthy Buddy - Tambah Aktivitas")
@@ -27,11 +30,6 @@ class TambahAktivitasUI(QWidget):
         main_layout.setContentsMargins(0, 0, 0, 0)
         main_layout.setSpacing(0)
 
-        # 1. Sidebar
-        self.sidebar = Sidebar()
-        self.sidebar.set_active_menu("Aktivitas")
-        main_layout.addWidget(self.sidebar)
-
         # 2. Content
         self.setup_content_area()
         main_layout.addWidget(self.scroll_area)
@@ -39,7 +37,32 @@ class TambahAktivitasUI(QWidget):
     def setup_content_area(self):
         self.scroll_area = QScrollArea()
         self.scroll_area.setWidgetResizable(True)
-        self.scroll_area.setStyleSheet("border: none; background-color: #FFFFFF;")
+        self.scroll_area.setFrameShape(QFrame.Shape.NoFrame)
+        
+        # === UPDATE STYLE SCROLLBAR (SAMA DENGAN REKOMENDASI_UI) ===
+        self.scroll_area.setStyleSheet("""
+            QScrollArea {
+                border: none;
+                background-color: transparent;
+            }
+            QScrollBar:vertical {
+                width: 10px;
+                background: #E0E0E0;
+                border-radius: 5px;
+            }
+            QScrollBar::handle:vertical {
+                background: #2196F3;
+                border-radius: 5px;
+                min-height: 30px;
+            }
+            QScrollBar::handle:vertical:hover {
+                background: #1976D2;
+            }
+            QScrollBar::add-line:vertical,
+            QScrollBar::sub-line:vertical {
+                height: 0;
+            }
+        """)
         
         content_widget = QWidget()
         content_widget.setStyleSheet("background-color: #FFFFFF;")
@@ -236,6 +259,9 @@ class TambahAktivitasUI(QWidget):
             }
             QPushButton:hover { background-color: #F5F5F5; color: #616161; }
         """)
+        
+        # CONNECT SIGNAL: Saat tombol Batal diklik, emit sinyal back_clicked
+        self.btn_back.clicked.connect(self.back_clicked.emit)
 
         footer_layout.addWidget(self.btn_save)
         footer_layout.addSpacing(15)
@@ -292,7 +318,8 @@ if __name__ == "__main__":
             window.clear_form()
 
     window.btn_save.clicked.connect(handle_save)
-    window.btn_back.clicked.connect(lambda: print("Kembali ditekan"))
+    # Test signal back
+    window.back_clicked.connect(lambda: print("Sinyal Back Diterima!"))
     
     window.show()
     sys.exit(app.exec())

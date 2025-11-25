@@ -77,7 +77,7 @@ class ProgressUI(QWidget):
         header_layout.setContentsMargins(0, 0, 0, 0)
 
         header = QLabel("Progress")
-        header.setFont(QFont("Segoe UI", 32, QFont.Weight.Bold))
+        header.setFont(QFont("Segoe UI", 26, QFont.Weight.Bold))
         header.setStyleSheet("color: #212121;")
         header_layout.addWidget(header)
 

@@ -242,7 +242,7 @@ class EditTargetUI(QWidget):
         header_layout.setSpacing(8)
 
         header = QLabel("Edit Target Kesehatan Harian")
-        header.setFont(QFont("Segoe UI", 32, QFont.Weight.Bold))
+        header.setFont(QFont("Segoe UI", 26, QFont.Weight.Bold))
         header.setStyleSheet("color: #212121;")
         header_layout.addWidget(header)
 
