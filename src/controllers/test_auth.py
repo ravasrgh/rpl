@@ -28,7 +28,7 @@ def seed_dummy_users():
 def main():
     seed_dummy_users()
     app = QApplication(sys.argv)
-    
+
     login_ui = LoginUI()
     register_ui = RegisterUI()
 
