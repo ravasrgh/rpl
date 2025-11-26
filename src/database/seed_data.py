@@ -1,9 +1,9 @@
-from src.database.db_manager import db_manager
-from src.models.user import User
-from src.models.mentor import Mentor
-from src.models.profile_kesehatan import ProfileKesehatan
-from src.models.target import Target
-from src.models.aktivitas import Aktivitas
+from database.db_manager import db_manager
+from models.user import User
+from models.mentor import Mentor
+from models.profile_kesehatan import ProfileKesehatan
+from models.target import Target
+from models.aktivitas import Aktivitas
 
 
 def seed_users():
