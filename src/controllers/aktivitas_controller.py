@@ -6,38 +6,70 @@ from utils.helpers import trim_string, safe_int, get_current_date
 from views.tambah_aktivitas_ui import TambahAktivitasUI
 
 class AktivitasController:
-    def __init__(self, aktivitas_UI):
+    def __init__(self, aktivitas_UI, user_id):
         self.UI = aktivitas_UI
-        self.user_id: Optional[int] = None
+        self.user_id: Optional[int] = user_id
         self.stack: Optional[QStackedWidget] = None
         self.list_page = None
         self.form_page: Optional[TambahAktivitasUI] = None
         self._setup_stack()
 
+        if self.user_id is not None:
+            self.refresh_list()
+
     def _setup_stack(self):
-        main_window_layout = self.UI.layout()  
-        self.list_page = main_window_layout.itemAt(1).widget()
+        """
+        Untuk AktivitasUI sekarang:
+        - layout root: [scroll_area]
+        - scroll_area berisi seluruh konten list (header, summary, tabel)
+        - kita bungkus scroll_area + TambahAktivitasUI di QStackedWidget
+        """
+        main_layout = self.UI.layout()
+        if main_layout is None or main_layout.count() < 1:
+            print("[AktivitasController] Layout AktivitasUI kosong / tidak sesuai")
+            return
+
+        # scroll_area didefinisikan di AktivitasUI.setup_content_area()
+        list_page = getattr(self.UI, "scroll_area", None)
+        if list_page is None:
+            # fallback: ambil widget pertama di layout
+            item = main_layout.itemAt(0)
+            list_page = item.widget() if item is not None else None
+
+        if list_page is None:
+            print("[AktivitasController] Tidak menemukan scroll_area/list_page")
+            return
+
+        self.list_page = list_page
+
+        # Buat stack: [0] list, [1] form tambah
         self.stack = QStackedWidget()
+        main_layout.removeWidget(self.list_page)
         self.stack.addWidget(self.list_page)
+
         self.form_page = TambahAktivitasUI()
-
-        self.form_page.sidebar.setVisible(False)
-
         self.stack.addWidget(self.form_page)
 
-        main_window_layout.removeWidget(self.list_page)
-        main_window_layout.addWidget(self.stack)
+        main_layout.addWidget(self.stack)
 
-        if hasattr(self.UI, "btn_add"):
-            self.UI.btn_add.clicked.connect(self.bukaFormTambah)
+        # ====== KONEKSI TOMBOL DI HALAMAN LIST ======
+        tambah_btn = getattr(self.UI, "btn_tambah", None) or getattr(self.UI, "btn_add", None)
+        if tambah_btn is not None:
+            tambah_btn.clicked.connect(self.bukaFormTambah)
 
-        if hasattr(self.form_page, "btn_save"):
-            self.form_page.btn_save.clicked.connect(lambda: self.catatAktivitas(self.user_id))
-
-        if hasattr(self.form_page, "btn_back"):
-            self.form_page.btn_back.clicked.connect(self.kembaliKeList)
+        # ====== KONEKSI TOMBOL DI HALAMAN FORM ======
+        self.form_page.btn_save.clicked.connect(self._on_save_clicked)
+        self.form_page.btn_back.clicked.connect(self.kembaliKeList)
+        # TambahAktivitasUI juga punya sinyal back_clicked, tapi ga wajib dipakai di sini
 
         self.stack.setCurrentIndex(0)
+
+    def _on_save_clicked(self):
+        """Handler tombol 'Simpan Aktivitas' di form."""
+        if self.user_id is None:
+            self.tampilkanError("User belum diset, tidak bisa menyimpan aktivitas.")
+            return
+        self.catatAktivitas(self.user_id)
 
     def set_user(self, user_id: int):
         self.user_id = user_id

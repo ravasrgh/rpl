@@ -11,6 +11,26 @@ class ProfileController():
         self.UI = profile_ui
         self.profile = ProfileKesehatan()
 
+    def uploadDataUI(self, user_id: int) -> None:
+        """ Ambil data profil kesehatan dari DB dan isi ke ProfileUI """
+        rows = self.profile.find_by_user_id(user_id)
+        if not rows:
+            return  
+
+        row = rows[0]
+        ui_data = {
+            "name": "",
+            "nickname": "",
+            "bio": "",
+            "gender": row.get("jenis_kelamin", "") or "",
+            "age": row.get("usia", "") or "",
+            "height": row.get("tinggi_badan", "") or "",
+            "weight": row.get("berat_badan", "") or "",
+            "history": row.get("riwayat_penyakit", "") or "",
+            "alergi": row.get("alergi", "") or "",
+        }
+        self.UI.set_profile_data(ui_data)
+        
     def simpanDariUI(self, user_id: int, ui_data: Dict[str, Any]) -> bool:
         data = {
             "usia": ui_data.get("age"),

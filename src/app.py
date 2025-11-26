@@ -10,9 +10,31 @@ from database.db_manager import DatabaseManager
 from database.init_db import init_database
 from utils.session_managers import session_manager
 from utils.logger import logger
-from PyQt6.QtWidgets import QApplication, QMessageBox
+from PyQt6.QtWidgets import QApplication, QMessageBox, QStackedWidget
 from PyQt6.QtCore import QTimer
 
+from config import settings
+from database.db_manager import DatabaseManager
+from database.init_db import init_database
+from utils.session_managers import session_manager
+from utils.logger import logger
+
+from controllers.mentor_controller import MentorController
+from controllers.bimbingan_controller import BimbinganController
+from controllers.progress_controller import ProgressController
+from controllers.aktivitas_controller import AktivitasController
+from controllers.profile_controller import ProfileController
+from controllers.rekomendasi_controller import RekomendasiController
+from controllers.target_controller import TargetController
+from controllers.progress_controller import ProgressController
+from controllers.mentor_controller import MentorController
+
+from views.profile_ui import ProfileUI
+from views.rekomendasi_ui import RekomendasiUI
+from views.target_ui import TargetUI
+from views.edit_target_ui import EditTargetUI 
+from views.progress_ui import ProgressUI  
+from views.daftar_mentor_ui import DaftarMentorUI
 
 class HealthyBuddyApp:
     """
@@ -201,6 +223,7 @@ class HealthyBuddyApp:
                 dashboard.navigate_to_rekomendasi.connect(self.navigate_to_rekomendasi)
                 dashboard.navigate_to_notifikasi.connect(self.navigate_to_notifikasi)
                 dashboard.navigate_to_settings.connect(self.navigate_to_settings)
+                dashboard.sidebar.mentor_clicked.connect(self.navigate_to_mentor)
                 dashboard.logout_requested.connect(self.logout)
 
             self.load_view(dashboard, route_name="dashboard")
@@ -214,97 +237,140 @@ class HealthyBuddyApp:
     # NAVIGATION METHODS
     # ================================
     def navigate_to_profile(self):
-        """Navigate ke halaman profil user"""
+        """ Navigate ke halaman profil user """
         try:
             if not session_manager.is_logged_in():
                 return self.show_login()
-            
-            # IMPORT VIEW + CONTROLLER
-            from views.profile_ui import ProfileUI
-            from controllers.profile_controller import ProfileController
-            
-            # BUAT UI
+
+            user = session_manager.get_current_user()
+            if not user:
+                return self.show_login()
+
+            user_id = user["user_id"]
+
             view = ProfileUI()
-
-            # BUAT CONTROLLER & PASS VIEW
             controller = ProfileController(view)
-
-            # EVENT BACK
+            controller.uploadDataUI(user_id)
             view.back_clicked.connect(self.go_back)
+            
+            def handle_save_profile(data, c=controller, uid=user_id):
+                c.simpanDariUI(uid, data)
 
-            # TAMBAHKAN CONTROLLER DARI SINI
+            view.save_profile.connect(handle_save_profile)
+            view.profile_image_changed.connect(lambda path: self.logger.info(f"Profile image changed: {path}"))
+
             self.load_view(view, controller, route_name="profile")
             self.logger.info("Navigated to profile view")
 
         except Exception as e:
-            self.logger.error(f"Error navigating to profile: {e}", exc_info=True)
+            self.logger.error(f"Error navigating to profile: {e}", exc_info = True)
             self.show_error("Gagal membuka profil")
 
-
     def navigate_to_aktivitas(self):
-        """Navigate ke halaman aktivitas"""
+        """Navigate ke halaman aktivitas (pakai AktivitasController + DB)."""
         try:
             if not session_manager.is_logged_in():
-                self.show_login()
-                return
+                return self.show_login()
             
             from views.aktivitas_ui import AktivitasUI
-            aktivitas_view = AktivitasUI()
-            aktivitas_view.back_clicked.connect(self.go_back)
-            self.load_view(aktivitas_view, route_name="aktivitas")
-            self.logger.info("Navigated to aktivitas view")
             
+            user = session_manager.get_current_user()
+            if not user:
+                return self.show_login()
+            
+            user_id = user["user_id"]
+            view = AktivitasUI()
+            controller = AktivitasController(view, user_id=user_id)
+            
+            if hasattr(view, "back_clicked"):
+                view.back_clicked.connect(self.go_back)
+            
+            self.load_view(view, controller, route_name="aktivitas")
+            self.logger.info("Navigated to aktivitas view (with controller)")
+        
         except Exception as e:
             self.logger.error(f"Error navigating to aktivitas: {e}", exc_info=True)
             self.show_error("Gagal membuka aktivitas")
 
     def navigate_to_progress(self):
-        """Navigate ke halaman progress"""
+        """ Navigate ke halaman progress """
         try:
             if not session_manager.is_logged_in():
-                self.show_login()
-                return
-            
-            from views.progress_ui import ProgressUI
-            progress_view = ProgressUI()
-            progress_view.back_clicked.connect(self.go_back)
-            self.load_view(progress_view, route_name="progress")
-            self.logger.info("Navigated to progress view")
-            
+                return self.show_login()
+
+            user = session_manager.get_current_user()
+            if not user:
+                return self.show_login()
+
+            user_id = user["user_id"]
+
+            view = ProgressUI()
+            controller = ProgressController(view)
+            controller.applyProgressToUI(user_id)
+
+            view.back_clicked.connect(self.go_back)
+            self.load_view(view, controller, route_name = "progress")
+            self.logger.info("Navigated to progress view (with controller)")
+
         except Exception as e:
             self.logger.error(f"Error navigating to progress: {e}", exc_info=True)
             self.show_error("Gagal membuka progress")
 
     def navigate_to_target(self):
-        """Navigate ke halaman target"""
+        """ Navigate ke halaman target """
         try:
             if not session_manager.is_logged_in():
                 self.show_login()
                 return
-            
-            from views.target_ui import TargetUI
+
+            user = session_manager.get_current_user()
+            if not user:
+                self.show_login()
+                return
+
+            user_id = user["user_id"]
+
             target_view = TargetUI()
+            edit_view = EditTargetUI()
+
+            stack = QStackedWidget()
+            stack.addWidget(target_view)   
+            stack.addWidget(edit_view)     
+            stack.setCurrentWidget(target_view)
+
+            controller = TargetController(target_ui = target_view, edit_target_ui = edit_view, stack = stack)
+            controller.applyTargetsToUI(user_id, target_view)
+
             target_view.back_clicked.connect(self.go_back)
-            self.load_view(target_view, route_name="target")
-            self.logger.info("Navigated to target view")
-            
+            self.load_view(stack, controller, route_name = "target")
+            self.logger.info("Navigated to target view ")
+
         except Exception as e:
             self.logger.error(f"Error navigating to target: {e}", exc_info=True)
             self.show_error("Gagal membuka target")
 
     def navigate_to_rekomendasi(self):
-        """Navigate ke halaman rekomendasi"""
+        """Navigate ke halaman rekomendasi (pakai RekomendasiController)."""
         try:
             if not session_manager.is_logged_in():
-                self.show_login()
-                return
-            
-            from views.rekomendasi_ui import RekomendasiUI
-            rekomendasi_view = RekomendasiUI()
-            rekomendasi_view.back_clicked.connect(self.go_back)
-            self.load_view(rekomendasi_view, route_name="rekomendasi")
-            self.logger.info("Navigated to rekomendasi view")
-            
+                return self.show_login()
+
+            user = session_manager.get_current_user()
+            if not user:
+                return self.show_login()
+
+            user_id = user["user_id"]
+
+            view = RekomendasiUI()
+            controller = RekomendasiController(view)
+            view.back_clicked.connect(self.go_back)
+
+            controller.applyRekomendasiToUI(user_id)
+            view.filter_changed.connect(lambda cat: self.logger.info(f"Filter rekomendasi: {cat}"))
+
+            self.load_view(view, controller, route_name="rekomendasi")
+            self.logger.info("Navigated to rekomendasi view (with controller)")
+
         except Exception as e:
             self.logger.error(f"Error navigating to rekomendasi: {e}", exc_info=True)
             self.show_error("Gagal membuka rekomendasi")
@@ -342,6 +408,22 @@ class HealthyBuddyApp:
         except Exception as e:
             self.logger.error(f"Error navigating to settings: {e}", exc_info=True)
             self.show_error("Gagal membuka pengaturan")
+
+    def navigate_to_mentor(self):
+        """ Navigate ke daftar mentor """
+        if not session_manager.is_logged_in():
+            return self.show_login()
+
+        user = session_manager.get_current_user()
+        if not user:
+            return self.show_login()
+
+        user_id = user["user_id"]
+        view = DaftarMentorUI()
+        controller = MentorController(view, user_id = user_id)
+
+        controller.applyDataToUI()
+        self.load_view(view, controller, route_name ="mentor")
 
     # ================================
     # NAVIGATION - GO BACK
