@@ -2,8 +2,8 @@ from typing import Dict, Any, List, Optional
 from datetime import datetime
 from collections import defaultdict
 from PyQt6.QtWidgets import QMessageBox
-from ..database.db_manager import db_manager
-from ..models.progress_data import ProgressData  
+from database.db_manager import db_manager
+from models.progress_data import ProgressData  
 
 class ProgressController:
     def __init__(self, progress_ui):

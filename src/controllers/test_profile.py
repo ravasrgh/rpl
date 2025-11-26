@@ -8,9 +8,9 @@ VIEW_DIR = os.path.join(SRC_DIR, "view")
 if VIEW_DIR not in sys.path:
     sys.path.insert(0, VIEW_DIR)
 
-from ..database import db_manager
-from ..view.profile_ui import ProfileUI
-from .profile_controller import ProfileController
+from database import db_manager
+from views.profile_ui import ProfileUI
+from profile_controller import ProfileController
 
 
 def seed_dummy_user() -> int:

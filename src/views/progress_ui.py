@@ -3,16 +3,19 @@ from PyQt6.QtWidgets import (
     QTableWidget, QTableWidgetItem, QHeaderView, QFrame,
     QScrollArea
 )
-from PyQt6.QtCore import Qt
+from PyQt6.QtCore import Qt, pyqtSignal
 from PyQt6.QtGui import QFont, QPainter, QColor
-from PyQt6.QtCharts import QChart, QChartView, QLineSeries, QValueAxis, QDateTimeAxis
+from PyQt6.QtCharts import QChart, QChartView, QLineSeries,  QDateTimeAxis, QValueAxis
 from datetime import datetime, timedelta
+from views.components import BackButton
 
 
 class ProgressUI(QWidget):
     """Halaman Progress - Laporan Progres Kesehatan (I-07)
        Versi: halaman bisa di-scroll, tabel tampil penuh tanpa scrollbar internal.
     """
+    
+    back_clicked = pyqtSignal()
 
     def __init__(self, parent=None):
         super().__init__(parent)
@@ -72,21 +75,26 @@ class ProgressUI(QWidget):
         # ================= HEADER =================
         header_frame = QFrame()
         header_frame.setStyleSheet("background: transparent;")
-        header_layout = QVBoxLayout(header_frame)
-        header_layout.setSpacing(4)
+        header_layout = QHBoxLayout(header_frame)
+        header_layout.setSpacing(20)
         header_layout.setContentsMargins(0, 0, 0, 0)
 
+        back_btn = BackButton()
+        back_btn.clicked.connect(self.back_clicked.emit)
+        header_layout.addWidget(back_btn)
+        
         header = QLabel("Progress")
         header.setFont(QFont("Segoe UI", 26, QFont.Weight.Bold))
         header.setStyleSheet("color: #212121;")
         header_layout.addWidget(header)
+        header_layout.addStretch()
+
+        main_layout.addWidget(header_frame)
 
         subheader = QLabel("Laporan Progres Kesehatan")
         subheader.setFont(QFont("Segoe UI", 14))
         subheader.setStyleSheet("color: #616161;")
-        header_layout.addWidget(subheader)
-
-        main_layout.addWidget(header_frame)
+        main_layout.addWidget(subheader)
 
         # ================= TABEL (CARD) =================
         table_frame = QFrame()

@@ -3,7 +3,7 @@ Helper functions untuk aplikasi
 """
 from datetime import datetime
 from typing import Any, Optional
-from ..config import settings
+from config import settings
 
 
 def get_current_timestamp() -> str:

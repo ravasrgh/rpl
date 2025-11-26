@@ -3,7 +3,7 @@ Model User untuk manajemen data akun pengguna
 """
 import hashlib
 from typing import Optional, Dict, Any
-from .base_model import BaseModel
+from models.base_model import BaseModel
 
 # Import validator jika tersedia
 try:

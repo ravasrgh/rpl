@@ -1,7 +1,7 @@
 from typing import Dict, Any, List, Optional
 from PyQt6.QtWidgets import QMessageBox
-from ..models.rekomendasi_engine import RekomendasiEngine
-from ..database import db_manager
+from models.rekomendasi_engine import RekomendasiEngine
+from database import db_manager
 
 class RekomendasiController:
     def __init__(self, rekomendasi_UI, engine = None, db = None):

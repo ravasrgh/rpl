@@ -1,8 +1,8 @@
 """ Implementation of NotifikasiController from DPPL2 """
 """ Temporary, testing kalau UI and model udah jadi """
 
-from ..database.db_manager import db_manager
-from ..utils.validator import ValidationError
+from database.db_manager import db_manager
+from utils.validator import ValidationError
 
 class NotifikasiController():
     def __init__(self, notifikasi_ui):

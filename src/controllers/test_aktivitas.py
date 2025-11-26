@@ -5,9 +5,9 @@ ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", ".."))
 sys.path.insert(0, ROOT)
 sys.path.insert(0, os.path.join(ROOT, "src", "view"))
 
-from src.database import db_manager
-from src.view.aktivitas_ui import AktivitasUI
-from src.controllers.aktivitas_controller import AktivitasController
+from database import db_manager
+from views.aktivitas_ui import AktivitasUI
+from controllers.aktivitas_controller import AktivitasController
 
 def seed_dummy():
     db_manager.execute_update("DELETE FROM aktivitas WHERE user_id IN (201,202)")

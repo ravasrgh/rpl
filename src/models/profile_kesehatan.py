@@ -2,10 +2,10 @@
 Model Profile Kesehatan untuk data medis dan preferensi pengguna
 """
 from typing import Optional, Dict, Any
-from .base_model import BaseModel
+from models.base_model import BaseModel
 
 try:
-    from ..utils.validator import validator, ValidationError
+    from utils.validator import validator, ValidationError
 except ImportError:
     validator = None
 

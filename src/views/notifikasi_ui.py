@@ -4,6 +4,7 @@ from PyQt6.QtWidgets import (
 )
 from PyQt6.QtCore import Qt, pyqtSignal
 from PyQt6.QtGui import QFont
+from views.components import BackButton
 
 
 class NotifikasiRow(QFrame):
@@ -127,6 +128,7 @@ class NotifikasiUI(QWidget):
 
     mark_all_read = pyqtSignal()
     notif_clicked = pyqtSignal(int)
+    back_clicked = pyqtSignal()
 
     def __init__(self, parent=None):
         super().__init__(parent)
@@ -151,6 +153,10 @@ class NotifikasiUI(QWidget):
 
         title_container = QVBoxLayout()
         title_container.setSpacing(4)
+
+        back_btn = BackButton()
+        back_btn.clicked.connect(self.back_clicked.emit)
+        title_container.addWidget(back_btn)
 
         title = QLabel("Notifikasi")
         title.setFont(QFont("Segoe UI", 26, QFont.Weight.Bold))

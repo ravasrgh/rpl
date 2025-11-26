@@ -3,8 +3,8 @@ Database Initialization Script
 Run this once to create database and tables
 """
 import os
-from .db_manager import db_manager
-from ..config import settings
+from database.db_manager import db_manager
+from config import settings
 
 
 def init_database():

@@ -4,7 +4,7 @@ Session Manager for handling user sessions
 from typing import Optional, Dict, Any
 import secrets
 from datetime import datetime, timedelta
-from ..config import settings
+from config import settings
 
 
 class SessionManager:

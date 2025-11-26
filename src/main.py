@@ -1,53 +1,180 @@
 """
-Main Entry Point for Healthy Buddy Application
+Main Entry Point untuk Healthy Buddy Application
+
+Script ini merupakan starting point untuk menjalankan aplikasi Healthy Buddy.
+Bertanggung jawab untuk:
+1. Inisialisasi PyQt6 Application
+2. Inisialisasi komponen aplikasi (database, session, logger)
+3. Menampilkan halaman login
+4. Mengelola event loop aplikasi
+
+Usage:
+    python main.py              # Run normal application
+    python main.py --seed       # Run with sample data seeding
 """
 import sys
 import os
+from pathlib import Path
+import argparse
 
-# Add src to path
-sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+# Add src directory ke Python path
+src_path = os.path.dirname(os.path.abspath(__file__))
+sys.path.insert(0, src_path)
 
-from app import app
+from PyQt6.QtWidgets import QApplication, QMessageBox
+from PyQt6.QtCore import Qt
+
+# Import aplikasi utama
+from app import app as healthy_buddy_app
+from utils.logger import logger
+
+
+def setup_qt_app():
+    """
+    Inisialisasi PyQt6 Application dan konfigurasi dasar
+    
+    Returns:
+        QApplication instance
+    """
+    # Buat QApplication (harus dibuat sebelum widget lainnya)
+    qt_app = QApplication(sys.argv)
+    
+    # Set aplikasi style properties
+    qt_app.setStyle('Fusion')  # Modern style
+    
+    # Konfigurasi additional properties (try-catch untuk compatibility)
+    try:
+        # Try PyQt6 6.5+
+        if hasattr(Qt.ApplicationAttribute, 'AA_EnableHighDpiScaling'):
+            qt_app.setAttribute(Qt.ApplicationAttribute.AA_EnableHighDpiScaling)
+    except Exception:
+        # Ignore jika attribute tidak ada (PyQt6 versi lama)
+        pass
+    
+    logger.info("PyQt6 Application initialized")
+    return qt_app
+
+
+def show_startup_error(message: str):
+    """
+    Tampilkan error dialog saat startup
+    
+    Args:
+        message: Error message
+    """
+    app = QApplication.instance()
+    if app is None:
+        app = QApplication(sys.argv)
+    
+    QMessageBox.critical(None, "Healthy Buddy - Error", message)
+    logger.error(f"Startup error: {message}")
 
 
 def main():
-    """Main function"""
+    """
+    Main function - Entry point aplikasi
+    """
+    # Parse command line arguments
+    parser = argparse.ArgumentParser(description='Healthy Buddy Application')
+    parser.add_argument('--seed', action='store_true', help='Seed database dengan sample data')
+    args = parser.parse_args()
+    
+    logger.info("=" * 70)
+    logger.info("HEALTHY BUDDY APPLICATION STARTUP")
+    logger.info("=" * 70)
+    
+    # Jika --seed flag, seed database terlebih dahulu
+    if args.seed:
+        logger.info("Step 0: Seeding database dengan sample data...")
+        try:
+            from database.seed_data import seed_all
+            seed_all()
+            logger.info("[OK] Database seeding completed")
+        except Exception as e:
+            logger.error(f"Error during seeding: {e}", exc_info=True)
+            # Lanjut ke aplikasi meski seeding gagal
     
     try:
-        # Initialize application
-        if not app.initialize():
-            print("Failed to initialize application")
+        # ================================
+        # 1. INISIALISASI PyQt APPLICATION
+        # ================================
+        logger.info("Step 1: Initializing PyQt6 Application...")
+        qt_app = setup_qt_app()
+        logger.info("[OK] PyQt6 Application ready")
+        
+        # ================================
+        # 2. INISIALISASI APLIKASI UTAMA
+        # ================================
+        logger.info("Step 2: Initializing Healthy Buddy Application...")
+        if not healthy_buddy_app.initialize():
+            logger.error("✗ Failed to initialize Healthy Buddy Application")
+            show_startup_error(
+                "Gagal menginisialisasi aplikasi.\n\n"
+                "Silakan periksa:\n"
+                "- Database dapat diakses\n"
+                "- Folder data ada dan dapat ditulis\n"
+                "- Dependencies ter-install dengan benar"
+            )
             sys.exit(1)
+        logger.info("[OK] Healthy Buddy Application initialized")
         
-        # Show login screen
-        login_view = app.show_login()
+        # ================================
+        # 3. TAMPILKAN LOGIN PAGE
+        # ================================
+        logger.info("Step 3: Loading Login Page...")
+        healthy_buddy_app.show_login()
+        logger.info("[OK] Login page displayed")
         
-        # Start UI event loop (depends on your UI framework)
-        from PyQt6.QtWidgets import QApplication
-        qt_app = QApplication(sys.argv)
-        login_view.show()
-        sys.exit(qt_app.exec())
-
-        # TEMPORARY: Simple CLI for testing without UI
-        print("\n" + "=" * 50)
-        print("HEALTHY BUDDY - COMMAND LINE INTERFACE")
-        print("=" * 50)
-        print("\nApplication started successfully!")
-        print("UI framework not yet connected.")
-        print("\nTo run with UI:")
-        print("1. Uncomment the UI framework code above")
-        print("2. Implement LoginUI.show() method")
-        print("3. Run: python src/main.py")
+        # ================================
+        # 4. JALANKAN EVENT LOOP
+        # ================================
+        logger.info("Step 4: Starting event loop...")
+        logger.info("=" * 70)
+        logger.info("APPLICATION RUNNING - Waiting for user interaction...")
+        logger.info("=" * 70)
+        
+        exit_code = qt_app.exec()
+        
+        # ================================
+        # 5. CLEANUP & SHUTDOWN
+        # ================================
+        logger.info("Event loop ended with exit code: {}".format(exit_code))
+        healthy_buddy_app.cleanup()
+        
+        sys.exit(exit_code)
         
     except KeyboardInterrupt:
-        print("\n\nApplication interrupted by user")
+        logger.info("\n" + "=" * 70)
+        logger.info("APPLICATION INTERRUPTED BY USER (Ctrl+C)")
+        logger.info("=" * 70)
+        try:
+            healthy_buddy_app.cleanup()
+        except:
+            pass
+        sys.exit(0)
+        
     except Exception as e:
-        print(f"\nFatal error: {e}")
-        import traceback
-        traceback.print_exc()
-    finally:
+        logger.error("=" * 70)
+        logger.error("FATAL ERROR DURING STARTUP")
+        logger.error("=" * 70)
+        logger.error(str(e), exc_info=True)
+        
+        # Tampilkan error dialog jika aplikasi sudah dibuat
+        try:
+            show_startup_error(
+                f"Terjadi error fatal saat startup:\n\n{str(e)}\n\n"
+                "Silakan periksa log file untuk detail lebih lanjut."
+            )
+        except:
+            pass
+        
         # Cleanup
-        app.cleanup()
+        try:
+            healthy_buddy_app.cleanup()
+        except:
+            pass
+        
+        sys.exit(1)
 
 
 if __name__ == "__main__":

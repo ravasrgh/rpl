@@ -2,8 +2,8 @@
 Model Mentor untuk manajemen data spesifik mentor
 """
 from typing import Optional, Dict, Any, List
-from .base_model import BaseModel
-from .user import User
+from models.base_model import BaseModel
+from models.user import User
 
 try:
     from ..utils.validator import validator, ValidationError

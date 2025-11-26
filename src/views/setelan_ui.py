@@ -5,6 +5,7 @@ from PyQt6.QtWidgets import (
 )
 from PyQt6.QtCore import Qt, pyqtSignal
 from PyQt6.QtGui import QFont
+from views.components import BackButton
 
 
 # ===================== HELPER GROUP & ROW =====================
@@ -68,6 +69,7 @@ class SetelanUI(QWidget):
 
     save_settings = pyqtSignal(dict)
     reset_settings = pyqtSignal()
+    back_clicked = pyqtSignal()
 
     def __init__(self, parent=None):
         super().__init__(parent)
@@ -123,6 +125,10 @@ class SetelanUI(QWidget):
         # ========== HEADER ==========
         header_layout = QHBoxLayout()
         header_layout.setSpacing(15)
+
+        back_btn = BackButton()
+        back_btn.clicked.connect(self.back_clicked.emit)
+        header_layout.addWidget(back_btn)
 
         icon_label = QLabel("⚙️")
         icon_label.setFont(QFont("Segoe UI Emoji", 28))

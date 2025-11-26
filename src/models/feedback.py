@@ -2,8 +2,8 @@
 Model Feedback untuk umpan balik mentor ke pengguna
 """
 from typing import Optional, Dict, Any, List
-from .base_model import BaseModel
-from ..utils.validator import validator
+from models.base_model import BaseModel
+from utils.validator import validator
 
 class Feedback(BaseModel):
     """

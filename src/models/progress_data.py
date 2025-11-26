@@ -2,8 +2,8 @@
 Model ProgressData untuk tracking progress kesehatan harian
 """
 from typing import Optional, Dict, Any, List
-from .base_model import BaseModel
-from ..utils.validator import validator
+from models.base_model import BaseModel
+from utils.validator import validator
 
 class ProgressData(BaseModel):
     """

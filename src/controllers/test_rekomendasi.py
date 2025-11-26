@@ -1,9 +1,9 @@
 import sys
 from PyQt6.QtWidgets import QApplication
 
-from ..database import db_manager
-from ..controllers.rekomendasi_controller import RekomendasiController
-from ..view.rekomendasi_ui import RekomendasiUI
+from database import db_manager
+from controllers.rekomendasi_controller import RekomendasiController
+from views.rekomendasi_ui import RekomendasiUI
 
 class FakeRekomendasiEngine:
     def generate_rekomendasi(self, user_id: int):

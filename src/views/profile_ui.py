@@ -8,13 +8,15 @@ from PyQt6.QtWidgets import (
 from PyQt6.QtCore import Qt, pyqtSignal
 from PyQt6.QtGui import QPixmap, QFont
 
-from sidebar_ui import SidebarNavigation as Sidebar
+from views.sidebar_ui import SidebarNavigation as Sidebar
+from views.components import BackButton
 
 
 class ProfileUI(QWidget):
     # signal untuk dihubungkan dengan controller utama
     save_profile = pyqtSignal(dict)
     profile_image_changed = pyqtSignal(str)
+    back_clicked = pyqtSignal()
 
     def __init__(self):
         super().__init__()
@@ -49,7 +51,6 @@ class ProfileUI(QWidget):
         main_layout = QHBoxLayout(self)
         main_layout.setContentsMargins(0, 0, 0, 0)
         main_layout.setSpacing(0)
-
 
         # Area konten dalam satu QScrollArea
         self.setup_content_area()
@@ -92,11 +93,18 @@ class ProfileUI(QWidget):
         self.content_layout.setContentsMargins(45, 40, 45, 40)
         self.content_layout.setSpacing(24)
 
-        # ---- Title & subtitle ----
+        # ---- Back Button + Title ----
+        header_layout = QHBoxLayout()
+        back_btn = BackButton()
+        back_btn.clicked.connect(self.back_clicked.emit)
+        header_layout.addWidget(back_btn)
+        
         title = QLabel("Public Profile")
         title.setFont(QFont("Segoe UI", 28, QFont.Weight.Bold))
         title.setStyleSheet("color: #212121;")
-        self.content_layout.addWidget(title)
+        header_layout.addWidget(title)
+        header_layout.addStretch()
+        self.content_layout.addLayout(header_layout)
 
         subtitle = QLabel(
             "Atur profil publik dan data kesehatanmu. Informasi ini dapat "

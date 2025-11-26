@@ -2,7 +2,7 @@
 """ Temporary, testing kalau UI and model udah jadi """
 
 from typing import Dict, Any, List, Optional
-from ..database import db_manager
+from database import db_manager
 
 class BimbinganController():
     def __init__(self, bimbingan_ui, feedback):

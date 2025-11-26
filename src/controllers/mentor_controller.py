@@ -1,7 +1,7 @@
-from ..database.db_manager import db_manager
+from database.db_manager import db_manager
 from typing import Dict, Any, List
-from ..models.mentor import Mentor
-from ..models.user import User
+from models.mentor import Mentor
+from models.user import User
 
 class MentorController():
     def __init__(self, mentor_ui):

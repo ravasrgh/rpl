@@ -2,9 +2,9 @@
 Model Aktivitas untuk pencatatan aktivitas harian
 """
 from typing import Optional, Dict, Any, List
-from. base_model import BaseModel
-from ..utils.validator import validator, ValidationError
-from ..utils.helpers import get_current_date, parse_date
+from models.base_model import BaseModel
+from utils.validator import validator, ValidationError
+from utils.helpers import get_current_date, parse_date
 
 class Aktivitas(BaseModel):
     """

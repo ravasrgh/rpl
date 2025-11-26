@@ -4,10 +4,11 @@ from PyQt6.QtWidgets import (
     QScrollArea, QFrame, QLineEdit, QPushButton, QSizePolicy,
     QMenu
 )
-from PyQt6.QtCore import Qt
+from PyQt6.QtCore import Qt, pyqtSignal
 from PyQt6.QtGui import QFont
 
-from sidebar_ui import SidebarNavigation as Sidebar
+from views.sidebar_ui import SidebarNavigation as Sidebar
+from views.components import BackButton
 
 
 class AktivitasUI(QWidget):
@@ -15,12 +16,13 @@ class AktivitasUI(QWidget):
     Halaman Aktivitas Healthy Buddy.
 
     Layout:
-    - Sidebar di kiri
-    - Header "Aktivitas"
+    - Header dengan Back button
     - 3 kartu ringkasan
     - Histori Aktivitas + search + Filter + Tambah Aktivitas
     - Tabel histori aktivitas
     """
+    
+    back_clicked = pyqtSignal()
 
     def __init__(self):
         super().__init__()
@@ -128,10 +130,19 @@ class AktivitasUI(QWidget):
     # ==================== SECTIONS ====================
 
     def create_header_section(self):
+        header_layout = QHBoxLayout()
+        header_layout.setSpacing(20)
+        
+        back_btn = BackButton()
+        back_btn.clicked.connect(self.back_clicked.emit)
+        header_layout.addWidget(back_btn)
+        
         title = QLabel("Aktivitas")
         title.setFont(QFont("Segoe UI", 26, QFont.Weight.Bold))
         title.setStyleSheet("color: #212121;")
-        self.content_layout.addWidget(title)
+        header_layout.addWidget(title)
+        header_layout.addStretch()
+        self.content_layout.addLayout(header_layout)
 
     def create_summary_section(self):
         wrapper = QHBoxLayout()

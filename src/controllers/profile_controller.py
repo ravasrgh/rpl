@@ -1,8 +1,8 @@
-from ..database import db_manager
+from database import db_manager
 from PyQt6.QtWidgets import QMessageBox
-from ..utils.helpers import trim_string, safe_float, safe_int
-from ..models.profile_kesehatan import ProfileKesehatan
-from ..utils.validator import validator, ValidationError
+from utils.helpers import trim_string, safe_float, safe_int
+from models.profile_kesehatan import ProfileKesehatan
+from utils.validator import validator, ValidationError
 from typing import Dict, Any
 
 class ProfileController():

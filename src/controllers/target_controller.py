@@ -1,8 +1,8 @@
 from typing import Optional, Dict, Any, List
 from PyQt6.QtWidgets import QMessageBox, QStackedWidget
-from ..models.target import Target
-from ..utils.helpers import trim_string, get_current_timestamp, safe_float
-from ..database import db_manager
+from models.target import Target
+from utils.helpers import trim_string, get_current_timestamp, safe_float
+from database import db_manager
 
 class TargetController:
     def __init__(self, target_ui, edit_target_ui = None, stack: Optional[QStackedWidget] = None):

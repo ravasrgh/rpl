@@ -2,9 +2,9 @@
 Model Target untuk manajemen target kesehatan harian
 """
 from typing import Optional, Dict, Any, List
-from .base_model import BaseModel
-from ..utils.validator import validator, ValidationError
-from ..utils.helpers import get_current_timestamp
+from models.base_model import BaseModel
+from utils.validator import validator, ValidationError
+from utils.helpers import get_current_timestamp
 
 class Target(BaseModel):
     """

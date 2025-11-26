@@ -1,8 +1,8 @@
 import sys
 from PyQt6.QtWidgets import QApplication, QStackedWidget
-from ..view.target_ui import TargetUI
-from ..view.edit_target_ui import EditTargetUI
-from ..controllers.target_controller import TargetController
+from views.target_ui import TargetUI
+from views.edit_target_ui import EditTargetUI
+from controllers.target_controller import TargetController
 
 
 def seed_dummy(controller: TargetController, user_id: int):

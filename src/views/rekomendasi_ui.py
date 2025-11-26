@@ -5,6 +5,7 @@ from PyQt6.QtWidgets import (
 )
 from PyQt6.QtCore import Qt, pyqtSignal
 from PyQt6.QtGui import QFont, QColor
+from views.components import BackButton
 
 
 class RekomendasiCard(QFrame):
@@ -167,6 +168,7 @@ class RekomendasiUI(QWidget):
     """Halaman Rekomendasi (I-11) dengan layout rapi & scroll penuh."""
 
     filter_changed = pyqtSignal(str)
+    back_clicked = pyqtSignal()
 
     def __init__(self, parent=None):
         super().__init__(parent)
@@ -224,14 +226,21 @@ class RekomendasiUI(QWidget):
 
         # ---------- Header ----------
         header_container = QWidget()
-        header_layout = QVBoxLayout(header_container)
+        header_layout = QHBoxLayout(header_container)
         header_layout.setContentsMargins(0,0,0,0)
-        header_layout.setSpacing(8)
+        header_layout.setSpacing(20)
 
+        back_btn = BackButton()
+        back_btn.clicked.connect(self.back_clicked.emit)
+        header_layout.addWidget(back_btn)
+        
         header = QLabel("Rekomendasi")
         header.setFont(QFont("Segoe UI", 28, QFont.Weight.Bold))
         header.setStyleSheet("color: #263238;")
         header_layout.addWidget(header)
+        header_layout.addStretch()
+
+        main_layout.addWidget(header_container)
 
         desc = QLabel(
             "Temukan kiat kesehatan personal dan pesan motivasi yang disesuaikan dengan "
@@ -240,9 +249,7 @@ class RekomendasiUI(QWidget):
         desc.setWordWrap(True)
         desc.setFont(QFont("Segoe UI", 12))
         desc.setStyleSheet("color: #78909C; margin-bottom: 10px;")
-        header_layout.addWidget(desc)
-        
-        main_layout.addWidget(header_container)
+        main_layout.addWidget(desc)
 
         # ---------- Filter Bar (Floating Look) ----------
         filter_frame = QFrame()

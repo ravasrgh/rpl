@@ -2,7 +2,7 @@
 Model Rekomendasi Engine untuk menghasilkan rekomendasi personal
 """
 from typing import Dict, Any, List, Optional
-from ..database import db_manager
+from database import db_manager
 
 class RekomendasiEngine:
     """Engine untuk menghasilkan rekomendasi kesehatan personal berdasarkan data user"""

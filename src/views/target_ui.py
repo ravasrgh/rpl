@@ -4,6 +4,7 @@ from PyQt6.QtWidgets import (
 )
 from PyQt6.QtCore import Qt, pyqtSignal
 from PyQt6.QtGui import QFont
+from views.components import BackButton
 
 
 class TargetCard(QFrame):
@@ -143,6 +144,7 @@ class TargetCard(QFrame):
 class TargetUI(QWidget):
     """Halaman Target Kesehatan Harian (I-09) dengan layout rapi & scroll penuh."""
     edit_clicked = pyqtSignal()
+    back_clicked = pyqtSignal()
 
     def __init__(self, parent=None):
         super().__init__(parent)
@@ -194,13 +196,20 @@ class TargetUI(QWidget):
         main_layout.setSpacing(24)
 
         # ---------- Header ----------
-        header_layout = QVBoxLayout()
-        header_layout.setSpacing(8)
+        header_layout = QHBoxLayout()
+        header_layout.setSpacing(20)
 
+        back_btn = BackButton()
+        back_btn.clicked.connect(self.back_clicked.emit)
+        header_layout.addWidget(back_btn)
+        
         header = QLabel("Target Kesehatan Harian")
         header.setFont(QFont("Segoe UI", 26, QFont.Weight.Bold))       
         header.setStyleSheet("color: #212121;")
         header_layout.addWidget(header)
+        header_layout.addStretch()
+
+        main_layout.addLayout(header_layout)
 
         desc = QLabel(
             "Tetapkan dan lacak target kesehatan harian Anda agar tetap termotivasi "
@@ -209,9 +218,7 @@ class TargetUI(QWidget):
         desc.setWordWrap(True)
         desc.setFont(QFont("Segoe UI", 12))
         desc.setStyleSheet("color: #616161; line-height: 1.6;")
-        header_layout.addWidget(desc)
-
-        main_layout.addLayout(header_layout)
+        main_layout.addWidget(desc)
 
         # ---------- Data Target ----------
         self.target_data = [

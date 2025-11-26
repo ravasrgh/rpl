@@ -5,7 +5,7 @@ Mengelola koneksi dan operasi databse SQLite
 import sqlite3
 import os
 from typing import List, Dict, Any, Optional
-from ..config import settings
+from config import settings
 
 
 class DatabaseManager:

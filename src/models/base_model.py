@@ -4,7 +4,7 @@ Menyediakan fungsi-fungsi dasat CRUD
 """
 from abc import ABC, abstractmethod
 from typing import Optional, List, Dict, Any
-from ..database import db_manager
+from database import db_manager
 
 class BaseModel(ABC):
     """

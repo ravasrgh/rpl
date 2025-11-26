@@ -1,11 +1,24 @@
 import sys
 from PyQt6.QtWidgets import (QApplication, QWidget, QVBoxLayout, QLabel, 
                              QHBoxLayout, QScrollArea, QFrame, QGridLayout, QProgressBar)
-from PyQt6.QtCore import Qt
-# Import the separate sidebar file
+from PyQt6.QtCore import Qt, pyqtSignal
 from PyQt6.QtGui import QFont
+from views.sidebar_ui import SidebarNavigation
+
 
 class DashboardUI(QWidget):
+    """Dashboard dengan Sidebar Navigation"""
+    
+    # Signals untuk navigasi (forward ke app.py)
+    navigate_to_profile = pyqtSignal()
+    navigate_to_aktivitas = pyqtSignal()
+    navigate_to_progress = pyqtSignal()
+    navigate_to_target = pyqtSignal()
+    navigate_to_rekomendasi = pyqtSignal()
+    navigate_to_notifikasi = pyqtSignal()
+    navigate_to_settings = pyqtSignal()
+    logout_requested = pyqtSignal()
+    
     def __init__(self):
         super().__init__()
         self.setWindowTitle("Healthy Buddy - Dashboard")
@@ -33,9 +46,31 @@ class DashboardUI(QWidget):
         self.main_layout = QHBoxLayout(self)
         self.main_layout.setContentsMargins(0, 0, 0, 0)
         self.main_layout.setSpacing(0)
-
-        # 2. Scrollable Content Area
+        
+        # 1. Setup Sidebar
+        self.setup_sidebar()
+        
+        # 2. Setup Content Area
         self.setup_content_area()
+        
+    def setup_sidebar(self):
+        """Setup sidebar navigation dan connect signals"""
+        self.sidebar = SidebarNavigation(show_full_menu=True)
+        self.main_layout.addWidget(self.sidebar)
+        
+        # Connect sidebar signals ke dashboard signals
+        self.sidebar.dashboard_clicked.connect(self.navigate_to_profile)
+        self.sidebar.profile_clicked.connect(self.navigate_to_profile)
+        self.sidebar.aktivitas_clicked.connect(self.navigate_to_aktivitas)
+        self.sidebar.progress_clicked.connect(self.navigate_to_progress)
+        self.sidebar.target_clicked.connect(self.navigate_to_target)
+        self.sidebar.rekomendasi_clicked.connect(self.navigate_to_rekomendasi)
+        self.sidebar.notification_clicked.connect(self.navigate_to_notifikasi)
+        self.sidebar.settings_clicked.connect(self.navigate_to_settings)
+        self.sidebar.logout_clicked.connect(self.logout_requested)
+        
+        # Set dashboard button as active
+        self.sidebar.set_active_menu('Dashboard')
         
     def setup_content_area(self):
         """Mengatur area konten utama yang bisa discroll"""
