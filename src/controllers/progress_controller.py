@@ -128,9 +128,21 @@ class ProgressController:
             self.tampilkanSukses("Laporan progress berhasil ditampilkan.")
 
     def tampilkanError(self, msg: str):
-        """ Menampilkan pesan Error ke UI """
-        QMessageBox.critical(self.UI, "Error", msg)
+        """ Menampilkan pesan Error ke UI dengan styling """
+        mbox = QMessageBox(self.UI)
+        mbox.setWindowTitle("Error")
+        mbox.setText(msg)
+        mbox.setIcon(QMessageBox.Icon.Critical)
+        # MEMPERBAIKI TAMPILAN: Memaksa teks berwarna hitam
+        mbox.setStyleSheet("QLabel { color: black; }")
+        mbox.exec()
 
     def tampilkanSukses(self, msg: str):
-        """ Menampilkan pesan Sukses ke UI """
-        QMessageBox.information(self.UI, "Sukses", msg)
+        """ Menampilkan pesan Sukses ke UI dengan styling """
+        mbox = QMessageBox(self.UI)
+        mbox.setWindowTitle("Sukses")
+        mbox.setText(msg)
+        mbox.setIcon(QMessageBox.Icon.Information)
+        # MEMPERBAIKI TAMPILAN: Memaksa teks berwarna hitam
+        mbox.setStyleSheet("QLabel { color: black; }")
+        mbox.exec()
