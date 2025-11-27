@@ -17,7 +17,6 @@ class ProgressController:
             data_list = self.getData(user_id, limit)
 
         if not data_list:
-            self.tampilkanError("Belum ada data progress yang tercatat.")
             self._update_ui([], [])
             return []
 

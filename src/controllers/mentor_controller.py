@@ -20,6 +20,17 @@ class MentorController:
         self._orig_show_mentor_detail = self.UI.show_mentor_detail
         self.UI.show_mentor_detail = self._show_mentor_detail_from_controller
 
+    def applyDataToUI(self, spesialisasi: Optional[str] = None) -> List[Dict[str, Any]]:
+        """ Ambil data mentor dari DB dan kirim ke UI """
+        if spesialisasi:
+            mentors = self.filterMentor(spesialisasi)
+        else:
+            mentors = self.ambilDataMentor()
+
+        self.UI.display_mentors(mentors)
+
+        return mentors
+    
     def ambilDataMentor(self) -> List[Dict[str, Any]]:
         """ Mengambil daftar mentor dari database """
         query = """

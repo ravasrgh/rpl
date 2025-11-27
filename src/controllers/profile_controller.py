@@ -5,13 +5,69 @@ from models.profile_kesehatan import ProfileKesehatan
 from utils.validator import validator, ValidationError
 from typing import Dict, Any
 
+
 class ProfileController():
     def __init__(self, profile_ui):
         self.db = db_manager
         self.UI = profile_ui
         self.profile = ProfileKesehatan()
+        # ensure easy access to DB
+        self.conn = self.db.get_connection()
 
+    def uploadDataUI(self, user_id: int) -> None:
+        """ Ambil data profil kesehatan dari DB dan isi ke ProfileUI """
+        # load health profile
+        rows = self.profile.find_by_user_id(user_id)
+        health = rows[0] if rows else None
+
+        # load user basic info (name/nickname/bio may be stored with users)
+        user_row = self.db.execute_query("SELECT * FROM users WHERE user_id = ?", (user_id,), fetch_one=True)
+
+        ui_data = {
+            "name": user_row.get("nama") if user_row else "",
+            "nickname": user_row.get("nickname") if user_row and "nickname" in user_row else "",
+            "bio": user_row.get("bio") if user_row and "bio" in user_row else "",
+            "gender": (health.get("jenis_kelamin") if health else "") or "",
+            "age": (health.get("usia") if health else "") or "",
+            "height": (health.get("tinggi_badan") if health else "") or "",
+            "weight": (health.get("berat_badan") if health else "") or "",
+            "history": (health.get("riwayat_penyakit") if health else "") or "",
+            "alergi": (health.get("alergi") if health else "") or "",
+        }
+
+        self.UI.set_profile_data(ui_data)
+
+    def _ensure_user_columns(self):
+        """Tambahkan kolom `nickname` dan `bio` ke tabel users jika belum ada."""
+        cur = self.conn.cursor()
+        cur.execute("PRAGMA table_info(users)")
+        cols = [r[1] for r in cur.fetchall()]
+        altered = False
+        if 'nickname' not in cols:
+            cur.execute("ALTER TABLE users ADD COLUMN nickname TEXT")
+            altered = True
+        if 'bio' not in cols:
+            cur.execute("ALTER TABLE users ADD COLUMN bio TEXT")
+            altered = True
+        if altered:
+            self.conn.commit()
+        
     def simpanDariUI(self, user_id: int, ui_data: Dict[str, Any]) -> bool:
+        # Save basic user info (name / nickname / bio) into users table
+        name = trim_string(ui_data.get("name") or "")
+        nickname = trim_string(ui_data.get("nickname") or "")
+        bio = trim_string(ui_data.get("bio") or "")
+
+        try:
+            # ensure columns exist
+            self._ensure_user_columns()
+            # update users table
+            update_query = "UPDATE users SET nama = ?, nickname = ?, bio = ? WHERE user_id = ?"
+            self.db.execute_update(update_query, (name or None, nickname or None, bio or None, user_id))
+        except Exception:
+            # non-fatal — continue saving health profile
+            pass
+
         data = {
             "usia": ui_data.get("age"),
             "tinggi_badan": ui_data.get("height"),
