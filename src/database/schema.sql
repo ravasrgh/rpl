@@ -49,14 +49,16 @@ CREATE TABLE IF NOT EXISTS targets (
 );
 
 -- Tabel Aktivitas
+-- Tabel Aktivitas
 CREATE TABLE IF NOT EXISTS aktivitas (
     aktivitas_id INTEGER PRIMARY KEY AUTOINCREMENT,
     user_id INTEGER NOT NULL,
     jenis TEXT NOT NULL,
-    durasi INTEGER NOT NULL,
+    durasi INTEGER NOT NULL, -- Durasi (menit) atau Volume (ml)
     tanggal DATE NOT NULL,
     intensitas TEXT CHECK(intensitas IN ('Rendah', 'Sedang', 'Tinggi')),
     catatan TEXT,
+    kalori REAL DEFAULT 0, -- <--- BARU: Kolom Kalori
     created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
     FOREIGN KEY (user_id) REFERENCES users(user_id) ON DELETE CASCADE
 );
