@@ -3,10 +3,11 @@ from datetime import datetime
 from collections import defaultdict
 from PyQt6.QtWidgets import QMessageBox
 from database.db_manager import db_manager
-from models.progress_data import ProgressData  
+from models.progress_data import ProgressData 
 
 class ProgressController:
     def __init__(self, progress_ui):
+        super().__init__()
         self.UI = progress_ui
         self.db = db_manager
         self.progress_model = ProgressData()
@@ -29,11 +30,15 @@ class ProgressController:
 
     def lihatLaporan(self, user_id: int):
         """ Melihat laporan progress pada UI """
-        self.applyProgressToUI(user_id = user_id)
+        table_rows = self.applyProgressToUI(user_id = user_id)
+        # PERBAIKAN: Pesan sukses hanya dipanggil di sini, bukan di _update_ui
+        if table_rows:
+            self.tampilkanSukses("Laporan progress berhasil ditampilkan.")
 
     def getData(self, user_id: int, limit: int) -> List[Dict[str, Any]]:
         """ Ambil data dari database """
         try:
+            # Asumsi get_summary_by_user mengembalikan kolom yang dibutuhkan (tanggal, durasi, kalori)
             rows = self.progress_model.get_summary_by_user(user_id, limit = limit) or []
             return rows
         except Exception as e:
@@ -70,13 +75,14 @@ class ProgressController:
                 kalori_val = 0.0
 
             cleaned.append({
-                "tanggal": tanggal_str,    
+                "tanggal": tanggal_str,     
                 "_tanggal_dt": tanggal_dt, 
                 "durasi": durasi_val,
                 "kalori": kalori_val,
                 "catatan": row.get("catatan", "")
             })
 
+        # Urutkan berdasarkan tanggal (paling lama ke paling baru)
         cleaned.sort(key = lambda x: x["_tanggal_dt"])
         return cleaned
 
@@ -87,16 +93,21 @@ class ProgressController:
 
         for row in normalized:
             kal = row["kalori"]
+            # Kalori hari ini: `kal`
+            # Kalori hari sebelumnya: `prev_kalori`
+            
             if prev_kalori is None or prev_kalori <= 0:
+                # Hari pertama atau hari sebelumnya 0 kalori, perubahan dianggap 0%
                 perubahan = 0.0
             else:
+                # Hitung persentase perubahan dari hari sebelumnya
                 perubahan = ((kal - prev_kalori) / prev_kalori) * 100.0
 
             out.append({
                 "tanggal": row["tanggal"],
                 "durasi": row["durasi"],
-                "kalori": row["kalori"],
-                "perubahan": round(perubahan, 2),
+                "kalori": f"{row['kalori']:.1f} kkal", # Formatting kalori untuk tampilan tabel
+                "perubahan": f"{round(perubahan, 2)}%", # Formatting perubahan persentase
                 "catatan": row.get("catatan", "")
             })
 
@@ -114,18 +125,21 @@ class ProgressController:
         points = []
         for day in sorted(by_date.keys()):
             val = by_date[day]
-            avg_kalori = sum(val) / len(val)
+            # Menggunakan rata-rata kalori per hari jika ada data ganda
+            avg_kalori = sum(val) / len(val) 
+            # Menggunakan datetime.combine untuk mendapatkan objek datetime penuh (00:00:00)
             points.append({"date": datetime.combine(day, datetime.min.time()), "value": avg_kalori})
 
         return points
 
     def _update_ui(self, table_rows: List[Dict[str, Any]], chart_points: List[Dict[str, Any]]):
-        """ Update progress """
+        """ Update progress tanpa menampilkan pesan sukses. """
         self.UI.update_progress_data(table_rows)
         self.UI.update_chart_data(chart_points)
 
-        if table_rows:
-            self.tampilkanSukses("Laporan progress berhasil ditampilkan.")
+        # PERBAIKAN: Hapus pemanggilan tampilkanSukses di sini
+        # if table_rows:
+        #    self.tampilkanSukses("Laporan progress berhasil ditampilkan.")
 
     def tampilkanError(self, msg: str):
         """ Menampilkan pesan Error ke UI dengan styling """
@@ -133,7 +147,6 @@ class ProgressController:
         mbox.setWindowTitle("Error")
         mbox.setText(msg)
         mbox.setIcon(QMessageBox.Icon.Critical)
-        # MEMPERBAIKI TAMPILAN: Memaksa teks berwarna hitam
         mbox.setStyleSheet("QLabel { color: black; }")
         mbox.exec()
 
@@ -143,6 +156,5 @@ class ProgressController:
         mbox.setWindowTitle("Sukses")
         mbox.setText(msg)
         mbox.setIcon(QMessageBox.Icon.Information)
-        # MEMPERBAIKI TAMPILAN: Memaksa teks berwarna hitam
         mbox.setStyleSheet("QLabel { color: black; }")
         mbox.exec()

@@ -97,8 +97,9 @@ class AktivitasController(QObject):
         # Inisialisasi
         durasi = 0
         intensitas = None
-        kalori_terbakar = 0 # <--- BARU: Default kalori 0
-        
+        kalori_terbakar = 0 # <--- Default kalori 0
+        jenis = None
+
         if kategori == "minum":
             # Ambil dari 'volume_ml', ubah jadi integer
             raw_duration = data.get("volume_ml")
@@ -140,7 +141,7 @@ class AktivitasController(QObject):
             
             # SET KALORI KE MODEL
             if hasattr(aktivitas, "kalori"): 
-                aktivitas.kalori = kalori_terbakar # <--- SET KALORI
+                aktivitas.kalori = kalori_terbakar 
             
             if hasattr(aktivitas, "intensitas"):
                 aktivitas.intensitas = intensitas
@@ -157,8 +158,9 @@ class AktivitasController(QObject):
                 # sync aggregated progress for the date and notify listeners
                 try:
                     self._sync_progress_for_date(user_id, tanggal)
-                except Exception:
-                    pass
+                except Exception as e:
+                    # Menambahkan print error agar mudah dideteksi
+                    print(f"Error sync progress: {e}") 
 
                 try:
                     self.activity_saved.emit(user_id) # Memicu update TargetController
@@ -167,7 +169,7 @@ class AktivitasController(QObject):
 
                 self.kembaliKeList()
                 self.refresh_list()
-                self.tampilkanSukses("Aktivitas berhasil dicatat!") # <--- Tampilkan Sukses di sini
+                self.tampilkanSukses("Aktivitas berhasil dicatat!")
                 
 
         except ValidationError as e:
@@ -216,60 +218,84 @@ class AktivitasController(QObject):
 
         total_aktivitas = len(data)
         total_durasi = sum(atr.get("durasi", 0) for atr in data)
-        # Hati-hati: kalori di tabel aktivitas mungkin hanya untuk OLGA. 
-        # Kalau kamu simpan kalori makanan di sini juga, total ini bisa salah.
+        # Total kalori yang dilihat di summary ini adalah total kalori dari semua aktivitas
         total_kalori = sum(atr.get("kalori", 0) for atr in data) 
 
         self.UI.update_summary_data (total_aktivitas, total_durasi, total_kalori)
         self.UI.clear_activity_list ()
 
         for atr in data:
+            # Formatting durasi agar lebih jelas di UI list
+            jenis = trim_string(atr.get("jenis", "")).lower()
+            durasi = atr.get("durasi", 0)
+            
+            if jenis == "tidur":
+                durasi_str = f"{round(durasi / 60, 1)} jam"
+            elif jenis == "minum":
+                durasi_str = f"{durasi} ml"
+            else:
+                durasi_str = f"{durasi} mnt"
+            
             self.UI.add_activity_item (
                 atr.get("tanggal", ""),
-                trim_string(atr.get("jenis", "")).title(),
-                atr.get("durasi", 0),
+                jenis.title(),
+                durasi_str, # Menggunakan string durasi yang sudah diformat
                 atr.get("intensitas", "") or "-",
-                atr.get("kalori", 0) or 0,
+                f"{atr.get('kalori', 0) or 0} kkal", # Menggunakan string kalori yang sudah diformat
                 atr.get("catatan", "") or "-"
             )
 
     def _sync_progress_for_date(self, user_id: int, tanggal: str):
-        """Hitung agregat aktivitas untuk tanggal tertentu dan simpan ke tabel progress_data."""
+        """
+        Hitung agregat aktivitas untuk tanggal tertentu dan simpan ke tabel progress_data.
+        Perbaikan: Logika agregasi diperbaiki dan tidak menimpa kolom progress lain.
+        """
         if not user_id or not tanggal:
             return
 
         aktivitas_model = Aktivitas()
         progress_model = ProgressData()
 
-        # NOTE: get_by_date_range HARUS bisa mengambil semua kolom termasuk 'kalori' dan 'kategori'.
+        # Ambil semua aktivitas hari ini
         rows = aktivitas_model.get_by_date_range(user_id, tanggal, tanggal) or []
         
-        # NOTE: Pastikan di model aktivitas kamu punya kolom 'kategori' untuk filter!
-        # Jika tidak ada kolom 'kategori' di DB, filter ini tidak akan bekerja.
-        # Asumsi: Semua 'jenis' yang bukan 'minum' dan 'tidur' adalah 'olahraga' di sini
+        # 1. Agregasi data
+        total_durasi_olga = 0
+        total_kalori_terbakar = 0
         
-        total_durasi = sum(r.get("durasi", 0) for r in rows if r.get("kategori") == "olahraga")
-        total_kalori = sum(r.get("kalori", 0) for r in rows if r.get("kalori") is not None and r.get("kategori") == "olahraga")
+        for r in rows:
+            jenis_aktivitas = r.get("jenis", "").lower() 
+            durasi = r.get("durasi", 0) or 0 # Menit/Volume
+            kalori = r.get("kalori", 0) or 0 # Kkal
+            
+            # HANYA agregasi Durasi dan Kalori dari aktivitas Olahraga/yang membakar kalori
+            # Durasi Minum dan Tidur TIDAK termasuk dalam Durasi Aktif di tabel progress_data
+            if kalori > 0 and jenis_aktivitas not in ("minum", "tidur"):
+                total_durasi_olga += durasi 
+                total_kalori_terbakar += kalori
 
-        # check existing progress record
-        conn = progress_model.db.get_connection()
-        cur = conn.cursor()
-        cur.execute("SELECT progress_id FROM progress_data WHERE user_id = ? AND tanggal = ?", (user_id, tanggal))
-        existing = cur.fetchone()
+        data_update = {
+            "durasi": total_durasi_olga, 
+            "kalori": total_kalori_terbakar
+        }
         
-        data_update = {"durasi": total_durasi, "kalori": total_kalori}
+        # 2. Update atau Buat record di progress_data
         
-        if existing:
-            progress_id = existing[0]
-            try:
-                progress_model.update(progress_id, data_update)
-            except Exception:
-                pass
+        # ** PERBAIKAN DI SINI: Menggunakan find_one_by_fields **
+        # Asumsi progress_model.find_one_by_fields tersedia dan mengembalikan dict/None
+        existing_record = progress_model.find_one_by_fields(
+            user_id=user_id, tanggal=tanggal
+        )
+        
+        if existing_record:
+            progress_id = existing_record.get("progress_id") or existing_record.get("id")
+            if progress_id:
+                # Update hanya field durasi dan kalori
+                progress_model.update(progress_id, data_update) 
+            
         else:
-            try:
-                progress_model.create(user_id=user_id, tanggal=tanggal, **data_update)
-            except Exception:
-                pass
+            # Buat record baru
+            progress_model.create(user_id=user_id, tanggal=tanggal, **data_update) 
 
     def tampilkanError(self, msg: str):
         """ Menampilkan pesan error ke UI """
