@@ -10,6 +10,7 @@ class DashboardUI(QWidget):
     """Dashboard dengan Sidebar Navigation"""
     
     # Signals untuk navigasi (forward ke app.py)
+    navigate_to_dashboard = pyqtSignal() 
     navigate_to_profile = pyqtSignal()
     navigate_to_aktivitas = pyqtSignal()
     navigate_to_progress = pyqtSignal()
@@ -59,7 +60,7 @@ class DashboardUI(QWidget):
         self.main_layout.addWidget(self.sidebar)
         
         # Connect sidebar signals ke dashboard signals
-        self.sidebar.dashboard_clicked.connect(self.navigate_to_profile)
+        self.sidebar.dashboard_clicked.connect(self.navigate_to_dashboard)
         self.sidebar.profile_clicked.connect(self.navigate_to_profile)
         self.sidebar.aktivitas_clicked.connect(self.navigate_to_aktivitas)
         self.sidebar.progress_clicked.connect(self.navigate_to_progress)
