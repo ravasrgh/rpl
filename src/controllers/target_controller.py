@@ -97,6 +97,7 @@ class TargetController:
 
         # compute today's aggregates from aktivitas (durasi, kalori, tidur, minum)
         aktivitas_model = Aktivitas()
+        # >>> INI KUNCI UTAMA MASALAHMU! Cek aktivitas_model.get_today_aktivitas(user_id)
         today_rows = aktivitas_model.get_today_aktivitas(user_id) or []
         
         # Exercise durasi & kalori (kategori=olahraga)
@@ -107,7 +108,10 @@ class TargetController:
         tidur_rows = [r for r in today_rows if r.get("jenis") == "tidur"]
         total_tidur_hours = 0.0
         for r in tidur_rows:
-            if r.get("unit") == "jam" and r.get("value") is not None:
+            # Pastikan unit adalah string sebelum di-lower()
+            unit = str(r.get("unit")).lower()
+            
+            if unit == "jam" and r.get("value") is not None:
                 total_tidur_hours += float(r.get("value", 0))
             elif r.get("durasi") is not None:
                 # fallback: convert durasi (minutes) to hours
@@ -115,7 +119,16 @@ class TargetController:
         
         # Minum: sum value field (in ml), convert to liters
         minum_rows = [r for r in today_rows if r.get("jenis") == "minum"]
-        total_minum_ml = sum(r.get("value", 0) for r in minum_rows)
+        minum_rows = [r for r in today_rows if r.get("jenis") == "minum"]
+        total_minum_ml = 0.0 # Mulai dari float
+
+        for r in minum_rows:
+            # Ambil dari kolom 'durasi' (karena 'value' tidak ada di skema DB aktivitas)
+            nilai_minum = safe_float(r.get("durasi"), default=0) 
+            
+            if nilai_minum > 0:
+                # Asumsi unit yang tersimpan di kolom durasi adalah mL (Mililiter)
+                total_minum_ml += nilai_minum
 
         for jenis in order:
             rec = next((row for row in rows if row["jenis_target"] == jenis), None)
@@ -215,7 +228,7 @@ class TargetController:
             adaBentrok = self.target.get_by_user_and_jenis(targetLama["user_id"], kandidat.jenis_target)
             if adaBentrok is not None:
                 self.tampilkanError("Jenis target bertabrakan dengan target aktif lain")
-                return False            
+                return False
         try:
             perubahan["updated_at"] = get_current_timestamp()
             rows = self.target.update(int(target_id), perubahan)

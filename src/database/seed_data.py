@@ -83,6 +83,9 @@ def seed_targets(user1):
 
 def seed_aktivitas(user1):
     a = Aktivitas()
+
+    # Hitung Kalori Lari Sedang
+    kalori_lari = a.hitung_kalori_olahraga(durasi_menit=30, intensitas="Sedang") 
     a.create(
         user_id=user1,
         jenis="lari",
@@ -90,8 +93,11 @@ def seed_aktivitas(user1):
         tanggal="2025-01-15",
         intensitas="Sedang",
         catatan="Pagi hari di taman",
+        kalori=kalori_lari, # <--- BARU: Masukkan hasil hitungan
     )
 
+    # Hitung Kalori Gym Tinggi
+    kalori_gym = a.hitung_kalori_olahraga(durasi_menit=45, intensitas="Tinggi") 
     a.create(
         user_id=user1,
         jenis="gym",
@@ -99,6 +105,7 @@ def seed_aktivitas(user1):
         tanggal="2025-01-16",
         intensitas="Tinggi",
         catatan="Latihan beban",
+        kalori=kalori_gym, # <--- BARU: Masukkan hasil hitungan
     )
 
 def seed_all():

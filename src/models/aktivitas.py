@@ -2,9 +2,9 @@
 Model Aktivitas untuk pencatatan aktivitas harian
 """
 from typing import Optional, Dict, Any, List
-from models.base_model import BaseModel
-from utils.validator import validator, ValidationError
-from utils.helpers import get_current_date, parse_date
+from models.base_model import BaseModel # Asumsi ini ada
+from utils.validator import validator, ValidationError # Asumsi ini ada
+from utils.helpers import get_current_date, parse_date # Asumsi ini ada
 
 class Aktivitas(BaseModel):
     """
@@ -24,6 +24,7 @@ class Aktivitas(BaseModel):
         self.value: Optional[float] = None
         self.unit: Optional[str] = None
         self.kategori: Optional[str] = None
+        self.kalori: Optional[int] = None  # <--- BARU: Tambahkan di sini
         self.created_at: Optional[str] = None
 
     def get_table_name(self) -> str:
@@ -40,6 +41,7 @@ class Aktivitas(BaseModel):
             'value': self.value,
             'unit': self.unit,
             'kategori': self.kategori,
+            'kalori': self.kalori, # <--- BARU: Tambahkan di sini
             'tanggal': self.tanggal,
             'intensitas': self.intensitas,
             'catatan': self.catatan,
@@ -55,6 +57,7 @@ class Aktivitas(BaseModel):
         self.value = data.get('value')
         self.unit = data.get('unit')
         self.kategori = data.get('kategori')
+        self.kalori = data.get('kalori') # <--- BARU: Tambahkan di sini
         self.tanggal = data.get('tanggal')
         self.intensitas = data.get('intensitas')
         self.catatan = data.get('catatan')
@@ -86,6 +89,10 @@ class Aktivitas(BaseModel):
         if self.intensitas:
             intensitas_valid = ['Rendah', 'Sedang', 'Tinggi']
             validator.validate_in_list(self.intensitas, intensitas_valid, "Intensitas")
+            
+        # Validasi Kalori (hanya cek non-negatif)
+        if self.kalori is not None and self.kalori < 0:
+            raise ValidationError("Kalori tidak boleh negatif")
 
     # ========== Business Logic Methods ==========
 
@@ -115,14 +122,32 @@ class Aktivitas(BaseModel):
             'durasi': self.durasi,
             'value': self.value,
             'unit': self.unit,
+            'kalori': self.kalori, # <--- BARU: Tambahkan di sini
             'tanggal': self.tanggal,
             'intensitas': self.intensitas,
             'catatan': self.catatan
         }
     
+    @staticmethod
+    def hitung_kalori_olahraga(durasi_menit: int, intensitas: str) -> int:
+        """Estimasi kalori terbakar (kkal) per menit berdasarkan intensitas (dasar)."""
+        intensitas = intensitas.lower()
+        
+        if intensitas == "tinggi":
+            rate = 10.0  
+        elif intensitas == "sedang":
+            rate = 7.0   
+        else: # Rendah / Default
+            rate = 4.0   
+            
+        kalori = durasi_menit * rate
+        return int(kalori)
+    
     # ========== Database Operations ==========
 
-    def create(self, user_id: int, jenis: str, durasi: int, tanggal: Optional[str] = None, intensitas: Optional[str] = None, catatan: Optional[str] = None) -> int:
+    def create(self, user_id: int, jenis: str, durasi: int, 
+               tanggal: Optional[str] = None, intensitas: Optional[str] = None, 
+               catatan: Optional[str] = None, kalori: Optional[int] = 0) -> int: # <--- PERBAIKAN UTAMA: Tambah 'kalori' di sini!
         """
         Membuat aktivitas baru
         
@@ -133,18 +158,27 @@ class Aktivitas(BaseModel):
             tanggal: Tanggal aktivitas (default: hari ini)
             intensitas: Tingkat intensitas
             catatan: Catatan tambahan
+            kalori: Jumlah kalori yang terbakar (BARU)
         
         Returns:
             ID aktivitas yang baru dibuat
         """ 
-        # Set data
+        # Set data ke instance
         self.user_id = user_id
         self.jenis = jenis.strip().lower()
         self.durasi = durasi
         self.tanggal = tanggal or get_current_date()
         self.intensitas = intensitas
         self.catatan = catatan
-
+        self.kalori = kalori # <--- SET KALORI DARI ARGUMEN
+        
+        # Set kategori (ulang, untuk memastikan)
+        olahraga_types = {'lari', 'bersepeda', 'berenang', 'jalan', 'lainnya'}
+        if self.jenis in olahraga_types:
+            self.kategori = 'olahraga'
+        else:
+            self.kategori = 'non_olahraga'
+        
         # Validasi
         self.validate()
 
@@ -156,26 +190,19 @@ class Aktivitas(BaseModel):
             'value': self.value,
             'unit': self.unit,
             'kategori': self.kategori,
+            'kalori': self.kalori, # <--- Masukkan kalori ke dictionary data
             'tanggal': self.tanggal,
             'intensitas': self.intensitas,
             'catatan': self.catatan
         }
 
-        aktivitas_id = self.insert(data)
+        aktivitas_id = self.insert(data) # Asumsi self.insert() menangani kolom 'kalori'
         self.aktivitas_id = aktivitas_id
         return aktivitas_id
     
     def get_by_date_range(self, user_id: int, start_date: str, end_date: str) -> List[Dict[str, Any]]:
         """
         Ambil aktivitas berdasarkan rentang tanggal
-        
-        Args:
-            user_id: ID user
-            start_date: Tanggal mula (YYYY-MM-DD)
-            end_date: Tanggal akhir(YYYY-MM-DD)
-            
-        Returns:
-            List of dictionaries berisi data aktivitas
         """
         query = """
             SELECT * FROM aktivitas
@@ -187,12 +214,6 @@ class Aktivitas(BaseModel):
     def get_today_aktivitas(self, user_id: int) -> List[Dict[str, Any]]:
         """
         Ambil aktivitas hari ini
-        
-        Args:
-            user_id: ID user
-            
-        Returns:
-            List of dictionaries berisi data aktivitas hari ini
         """
         today = get_current_date()
         query = """
@@ -200,18 +221,12 @@ class Aktivitas(BaseModel):
             WHERE user_id = ? AND tanggal = ?
             ORDER BY created_at DESC
         """
+        # Perhatian: Pastikan get_current_date() menggunakan zona waktu yang sama dengan saat menyimpan data!
         return self.db.execute_query(query, (user_id, today))
     
     def get_total_durasi_by_date(self, user_id: int, tanggal: str) -> int:
         """
         Hitung total durasi aktivitas di tanggal tertentu
-        
-        Args: 
-            user_id: ID user
-            tanggal: Tanggal (YYYY-MM-DD)
-            
-        Returns:
-            Total durasi dalam menit
         """
         query = """
             SELECT COALESCE(SUM(durasi), 0) as total 
