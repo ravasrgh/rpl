@@ -269,14 +269,18 @@ class EditTargetUI(QWidget):
         inputs_layout = QVBoxLayout(inputs_card)
         inputs_layout.setSpacing(18)
 
+        # Format: (Label UI, Default, Satuan, Min, Max, isFloat, Icon)
         targets = [
-            ("Langkah", 10000, "langkah", 0, 30000, False, "🚶"),
+            # Langkah diganti Durasi Olahraga (Max 300 menit / 5 jam)
+            ("Durasi Olahraga", 60, "menit", 0, 300, False, "🏃"), 
+            
             ("Minum", 2000, "ml", 0, 10000, False, "💧"),
             ("Tidur", 8, "jam", 0, 12, True, "😴"),
             ("Kalori Terbakar", 600, "kkal", 0, 2000, False, "🔥"),
         ]
 
         for jenis, default, satuan, min_v, max_v, is_float, icon in targets:
+            # Key dictionary akan menjadi: "durasi_olahraga", "minum", "tidur", "kalori_terbakar"
             input_row = TargetInputRow(jenis, default, satuan, min_v, max_v, is_float, icon)
             self.inputs[jenis.lower().replace(" ", "_")] = input_row
             inputs_layout.addWidget(input_row)

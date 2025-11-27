@@ -142,6 +142,7 @@ class HealthyBuddyApp:
         self.dashboard_shell = dashboard
 
         # Connect sidebar ke method navigasi
+        dashboard.navigate_to_dashboard.connect(self.show_dashboard)
         dashboard.navigate_to_profile.connect(self.navigate_to_profile)
         dashboard.navigate_to_aktivitas.connect(self.navigate_to_aktivitas)
         dashboard.navigate_to_progress.connect(self.navigate_to_progress)
@@ -442,7 +443,47 @@ class HealthyBuddyApp:
         self.show_dashboard()
 
     # ================================
+<<<<<<< HEAD
     # DASHBOARD VIEW
+=======
+    # HELPER: SIDEBAR HIGHLIGHT
+    # ================================
+
+    def _update_sidebar(self, active_page: str | None):
+        """
+        Update highlight sidebar berdasarkan nama route.
+        active_page: 'dashboard', 'aktivitas', 'progress', 'target',
+                    'rekomendasi', 'mentor', 'settings', 'notifikasi', atau None
+        """
+        if not self.dashboard_shell or not hasattr(self.dashboard_shell, 'sidebar'):
+            return
+
+        sidebar = self.dashboard_shell.sidebar
+
+        # Mapping nama route -> label menu di sidebar
+        route_to_label = {
+            "dashboard": "Dashboard",
+            "aktivitas": "Aktivitas",
+            "progress": "Progress",
+            "target": "Target",
+            "rekomendasi": "Rekomendasi",
+            "mentor": "Mentor",
+            "settings": "Pengaturan",
+            "notifikasi": "Notifikasi",
+        }
+
+        label = route_to_label.get(active_page)
+        try:
+            if label:
+                sidebar.set_active_menu(label)
+            # kalau None, biarkan highlight terakhir (misal saat buka Profile)
+        except AttributeError:
+            # jaga-jaga kalau SidebarNavigation belum punya set_active_menu
+            pass
+
+    # ================================
+    # DASHBOARD VIEWS
+>>>>>>> f397e8e17ce6b7161bba66558fe65ae5b05ff737
     # ================================
     def show_dashboard(self):
         """
@@ -482,7 +523,9 @@ class HealthyBuddyApp:
             if self.dashboard_page is not None:
                 self._show_in_dashboard(self.dashboard_page)
 
-            self.load_view(dashboard, route_name="dashboard")
+            self._update_sidebar("dashboard")    
+    
+            self.load_view(self.dashboard_shell, route_name="dashboard")
             self.logger.info(f"{dashboard_name} loaded successfully")
 
         except Exception as e:
@@ -522,6 +565,7 @@ class HealthyBuddyApp:
 
             if self.dashboard_shell:
                 self._show_in_dashboard(view)
+                self._update_sidebar(None)
                 self.load_view(self.dashboard_shell, controller, route_name="profile")
             else:
                 self.load_view(view, controller, route_name="profile")
@@ -559,9 +603,14 @@ class HealthyBuddyApp:
 
             if self.dashboard_shell:
                 self._show_in_dashboard(view)
+<<<<<<< HEAD
                 self.load_view(
                     self.dashboard_shell, controller, route_name="aktivitas"
                 )
+=======
+                self._update_sidebar("aktivitas")
+                self.load_view(self.dashboard_shell, controller, route_name="aktivitas")
+>>>>>>> f397e8e17ce6b7161bba66558fe65ae5b05ff737
             else:
                 self.load_view(view, controller, route_name="aktivitas")
 
@@ -595,9 +644,14 @@ class HealthyBuddyApp:
 
             if self.dashboard_shell:
                 self._show_in_dashboard(view)
+<<<<<<< HEAD
                 self.load_view(
                     self.dashboard_shell, controller, route_name="progress"
                 )
+=======
+                self._update_sidebar("progress")
+                self.load_view(self.dashboard_shell, controller, route_name="progress")
+>>>>>>> f397e8e17ce6b7161bba66558fe65ae5b05ff737
             else:
                 self.load_view(view, controller, route_name="progress")
 
@@ -641,6 +695,7 @@ class HealthyBuddyApp:
 
             if self.dashboard_shell:
                 self._show_in_dashboard(stack)
+                self._update_sidebar("target")
                 self.load_view(self.dashboard_shell, controller, route_name="target")
             else:
                 self.load_view(stack, controller, route_name="target")
@@ -677,9 +732,14 @@ class HealthyBuddyApp:
 
             if self.dashboard_shell:
                 self._show_in_dashboard(view)
+<<<<<<< HEAD
                 self.load_view(
                     self.dashboard_shell, controller, route_name="rekomendasi"
                 )
+=======
+                self._update_sidebar("rekomendasi")
+                self.load_view(self.dashboard_shell, controller, route_name="rekomendasi")
+>>>>>>> f397e8e17ce6b7161bba66558fe65ae5b05ff737
             else:
                 self.load_view(view, controller, route_name="rekomendasi")
 
@@ -703,9 +763,14 @@ class HealthyBuddyApp:
 
             if self.dashboard_shell:
                 self._show_in_dashboard(notifikasi_view)
+<<<<<<< HEAD
                 self.load_view(
                     self.dashboard_shell, route_name="notifikasi", controller=None
                 )
+=======
+                self._update_sidebar("notifikasi")
+                self.load_view(self.dashboard_shell, route_name="notifikasi", controller=None)
+>>>>>>> f397e8e17ce6b7161bba66558fe65ae5b05ff737
             else:
                 self.load_view(notifikasi_view, route_name="notifikasi")
 
@@ -729,6 +794,7 @@ class HealthyBuddyApp:
 
             if self.dashboard_shell:
                 self._show_in_dashboard(settings_view)
+                self._update_sidebar("settings")
                 self.load_view(self.dashboard_shell, route_name="settings")
             else:
                 self.load_view(settings_view, route_name="settings")
@@ -751,11 +817,14 @@ class HealthyBuddyApp:
 
             user_id = user["user_id"]
             view = DaftarMentorUI()
+            view.back_clicked.connect(self.show_dashboard)
+
             controller = MentorController(view, user_id=user_id)
             controller.applyDataToUI()
 
             if self.dashboard_shell:
                 self._show_in_dashboard(view)
+                self._update_sidebar("mentor")
                 self.load_view(self.dashboard_shell, controller, route_name="mentor")
             else:
                 self.load_view(view, controller, route_name="mentor")

@@ -8,6 +8,8 @@ from PyQt6.QtWidgets import (
 from PyQt6.QtCore import Qt, pyqtSignal
 from PyQt6.QtGui import QFont, QColor
 
+from views.components import BackButton
+
 # ===================== DIALOG FILTER (TIDAK BERUBAH BANYAK) =====================
 
 class FilterDialog(QDialog):
@@ -230,6 +232,7 @@ class DaftarMentorUI(QWidget):
     """Halaman Daftar Mentor (I-08) - Ultra Clean Look (Zero Focus Outlines)"""
 
     mentor_selected = pyqtSignal(list)
+    back_clicked = pyqtSignal()
 
     def __init__(self, parent=None):
         super().__init__(parent)
@@ -238,18 +241,15 @@ class DaftarMentorUI(QWidget):
         self.setup_ui()
 
     def setup_ui(self):
-        # PERBAIKAN UTAMA DI SINI:
-        # Menambahkan stylesheet global di level container utama
-        # untuk mematikan outline pada SEMUA widget anak yang bisa menerima fokus.
+        # === Style global ===
         self.setStyleSheet("""
             QWidget {
                 background-color: #F8F9FA;
-                outline: none; /* Matikan outline secara default */
+                outline: none;
             }
-            /* Memastikan tidak ada garis saat widget mendapat fokus keyboard/klik */
             *:focus {
-               outline: none;
-               border: none;
+                outline: none;
+                border: none;
             }
         """)
 
@@ -257,7 +257,6 @@ class DaftarMentorUI(QWidget):
         scroll = QScrollArea()
         scroll.setWidgetResizable(True)
         scroll.setFrameShape(QFrame.Shape.NoFrame)
-        # Memastikan area scroll juga bersih dari garis fokus
         scroll.setStyleSheet("""
             QScrollArea { border: none; background: transparent; outline: none; }
             QWidget#scrollContent { background-color: #F8F9FA; outline: none; }
@@ -268,52 +267,67 @@ class DaftarMentorUI(QWidget):
         """)
 
         content = QWidget()
-        content.setObjectName("scrollContent") # Beri nama untuk target CSS
+        content.setObjectName("scrollContent")
         scroll.setWidget(content)
 
         main_layout = QVBoxLayout(content)
         main_layout.setContentsMargins(40, 40, 40, 60)
         main_layout.setSpacing(25)
 
-        # ===== Header =====
+        # ================= HEADER HALAMAN =================
+        header_layout = QHBoxLayout()
+        header_layout.setSpacing(20)
+
+        self.btn_back = BackButton()
+        self.btn_back.clicked.connect(self.back_clicked.emit)
+        header_layout.addWidget(self.btn_back)
+
         header = QLabel("Mentor")
         header.setFont(QFont("Segoe UI", 28, QFont.Weight.Bold))
         header.setStyleSheet("color: #1A1A1A; border: none; outline: none;")
-        main_layout.addWidget(header)
+        header_layout.addWidget(header)
 
-        # ===== Info cards =====
+        header_layout.addStretch()
+        main_layout.addLayout(header_layout)
+
+        # ================= INFO CARDS =================
         cards_layout = QHBoxLayout()
         cards_layout.setSpacing(20)
 
-        card1 = self.create_info_card("Total Mentor Tersedia", "100 Mentor", 
-                                      "qlineargradient(spread:pad, x1:0, y1:0, x2:1, y2:1, stop:0 #1976D2, stop:1 #2196F3)", 
-                                      "🧑‍🏫")
+        card1 = self.create_info_card(
+            "Total Mentor Tersedia", "100 Mentor",
+            "qlineargradient(spread:pad, x1:0, y1:0, x2:1, y2:1, stop:0 #1976D2, stop:1 #2196F3)",
+            "🧑‍🏫"
+        )
         cards_layout.addWidget(card1)
 
-        card2 = self.create_info_card("Variasi Spesialisasi", "50+ Jenis", 
-                                      "qlineargradient(spread:pad, x1:0, y1:0, x2:1, y2:1, stop:0 #388E3C, stop:1 #4CAF50)", 
-                                      "⭐")
+        card2 = self.create_info_card(
+            "Variasi Spesialisasi", "50+ Jenis",
+            "qlineargradient(spread:pad, x1:0, y1:0, x2:1, y2:1, stop:0 #388E3C, stop:1 #4CAF50)",
+            "⭐"
+        )
         cards_layout.addWidget(card2)
 
         main_layout.addLayout(cards_layout)
 
-        # ===== Promo text =====
+        # ================= PROMO TEXT =================
         promo = QLabel("🏃‍♂️ Temukan Mentor Latihanmu !")
         promo.setFont(QFont("Segoe UI", 16, QFont.Weight.Bold))
         promo.setStyleSheet("color: #E65100; margin-top: 10px; border: none; outline: none;")
         main_layout.addWidget(promo)
 
-        # ===== Search + Filter bar =====
+        # ================= SEARCH + FILTER =================
         search_frame = QFrame()
         search_frame.setStyleSheet("""
             QFrame {
-                background-color: white; border-radius: 12px; border: 1px solid #E0E0E0; outline: none;
+                background-color: white; border-radius: 12px;
+                border: 1px solid #E0E0E0; outline: none;
             }
         """)
         shadow = QGraphicsDropShadowEffect(self)
         shadow.setBlurRadius(20)
-        shadow.setColor(QColor(0,0,0,15))
-        shadow.setOffset(0,4)
+        shadow.setColor(QColor(0, 0, 0, 15))
+        shadow.setOffset(0, 4)
         search_frame.setGraphicsEffect(shadow)
 
         search_layout = QHBoxLayout(search_frame)
@@ -324,16 +338,15 @@ class DaftarMentorUI(QWidget):
         self.search_input.setPlaceholderText("Cari Mentor berdasarkan nama atau spesialisasi...")
         self.search_input.setFont(QFont("Segoe UI", 11))
         self.search_input.setFixedHeight(45)
-        # CSS Input yang sangat spesifik untuk menghilangkan outline
         self.search_input.setStyleSheet("""
             QLineEdit {
                 padding: 0 15px; border: 1px solid #EEEEEE; border-radius: 8px;
                 background-color: #FAFAFA; color: #424242;
-                outline: none; /* Kunci 1 */
+                outline: none;
             }
             QLineEdit:focus {
                 border: 1px solid #2196F3; background-color: #FFFFFF;
-                outline: none; /* Kunci 2: Pastikan tidak ada outline di atas border */
+                outline: none;
             }
         """)
         self.search_input.textChanged.connect(self.on_search_changed)
@@ -343,17 +356,16 @@ class DaftarMentorUI(QWidget):
         filter_btn.setFont(QFont("Segoe UI", 10, QFont.Weight.Bold))
         filter_btn.setCursor(Qt.CursorShape.PointingHandCursor)
         filter_btn.setFixedHeight(45)
-        # CSS Tombol Filter yang agresif menghilangkan outline
         filter_btn.setStyleSheet("""
             QPushButton {
                 background-color: white; color: #424242; border: 1px solid #E0E0E0;
-                border-radius: 8px; padding: 0 20px; 
-                outline: none; /* Wajib ada */
+                border-radius: 8px; padding: 0 20px;
+                outline: none;
             }
             QPushButton:hover { background-color: #F5F5F5; border: 1px solid #BDBDBD; }
-            QPushButton:focus, QPushButton:pressed { 
+            QPushButton:focus, QPushButton:pressed {
                 outline: none; border: 1px solid #2196F3; background-color: #F5F5F5;
-            } 
+            }
         """)
         filter_btn.clicked.connect(self.show_filter_dialog)
 
@@ -361,14 +373,19 @@ class DaftarMentorUI(QWidget):
         search_layout.addWidget(filter_btn)
         main_layout.addWidget(search_frame)
 
-        # ===== Table card =====
+        # ================= TABLE CARD =================
         table_card = QFrame()
-        table_card.setStyleSheet("background-color: white; border-radius: 16px; border: 1px solid #E0E0E0; outline: none;")
-        
+        table_card.setStyleSheet("""
+            QFrame {
+                background-color: white; border-radius: 16px;
+                border: 1px solid #E0E0E0; outline: none;
+            }
+        """)
+
         shadow_tbl = QGraphicsDropShadowEffect(self)
         shadow_tbl.setBlurRadius(20)
-        shadow_tbl.setColor(QColor(0,0,0,15))
-        shadow_tbl.setOffset(0,4)
+        shadow_tbl.setColor(QColor(0, 0, 0, 15))
+        shadow_tbl.setOffset(0, 4)
         table_card.setGraphicsEffect(shadow_tbl)
 
         table_layout = QVBoxLayout(table_card)
@@ -377,45 +394,43 @@ class DaftarMentorUI(QWidget):
 
         # Judul Tabel
         header_container = QWidget()
-        header_layout = QVBoxLayout(header_container)
-        header_layout.setContentsMargins(25, 20, 25, 15)
+        tbl_header_layout = QVBoxLayout(header_container)
+        tbl_header_layout.setContentsMargins(25, 20, 25, 15)
+
         table_title = QLabel("📋 Daftar Mentor Tersedia")
         table_title.setFont(QFont("Segoe UI", 14, QFont.Weight.Bold))
         table_title.setStyleSheet("color: #424242; outline: none;")
-        header_layout.addWidget(table_title)
+        tbl_header_layout.addWidget(table_title)
+
         table_layout.addWidget(header_container)
 
+        # Tabel
         self.table = QTableWidget()
         self.table.setColumnCount(6)
         self.table.setHorizontalHeaderLabels(["", "Nama Mentor", "Spesialisasi", "Kuota", "Rating", ""])
 
-        # === UPDATE STYLE TABEL SUPER BERSIH ===
-        # Menggunakan selektor yang lebih kuat untuk memastikan tidak ada garis fokus
         self.table.setStyleSheet("""
             QTableWidget {
-                background-color: white; 
-                border: none; 
+                background-color: white;
+                border: none;
                 gridline-color: transparent;
                 selection-background-color: transparent;
-                outline: none; /* Menghilangkan outline utama tabel */
+                outline: none;
             }
-            /* Menargetkan viewport tabel (area di dalam scrollbar) */
             QTableWidget > QWidget {
-                 outline: none;
+                outline: none;
             }
             QTableWidget::item {
-                border-bottom: 1px solid #F5F5F5; 
-                outline: none; /* Menghilangkan outline pada item normal */
+                border-bottom: 1px solid #F5F5F5;
+                outline: none;
                 padding: 5px;
             }
-            /* SANGAT PENTING: Saat item mendapat FOKUS atau DIPILIH, 
-               pastikan outline dan border tambahan dimatikan total. */
             QTableWidget::item:focus, QTableWidget::item:selected {
                 outline: none;
                 border: none;
-                border-bottom: 1px solid #F5F5F5; /* Pertahankan hanya garis pemisah bawah */
+                border-bottom: 1px solid #F5F5F5;
                 background-color: transparent;
-                color: inherit; /* Jangan ubah warna teks */
+                color: inherit;
             }
             QHeaderView::section {
                 background-color: #FAFAFA; color: #757575; padding: 15px 10px;
@@ -423,18 +438,18 @@ class DaftarMentorUI(QWidget):
                 border-bottom: 1px solid #E0E0E0; border-top: 1px solid #E0E0E0;
                 outline: none;
             }
-             QHeaderView:focus, QHeaderView::section:focus {
-                 outline: none;
-             }
+            QHeaderView:focus, QHeaderView::section:focus {
+                outline: none;
+            }
         """)
 
-        header = self.table.horizontalHeader()
-        header.setSectionResizeMode(0, QHeaderView.ResizeMode.Fixed)
-        header.setSectionResizeMode(1, QHeaderView.ResizeMode.Stretch)
-        header.setSectionResizeMode(2, QHeaderView.ResizeMode.Stretch)
-        header.setSectionResizeMode(3, QHeaderView.ResizeMode.Fixed)
-        header.setSectionResizeMode(4, QHeaderView.ResizeMode.Fixed)
-        header.setSectionResizeMode(5, QHeaderView.ResizeMode.Fixed)
+        header_view = self.table.horizontalHeader()
+        header_view.setSectionResizeMode(0, QHeaderView.ResizeMode.Fixed)
+        header_view.setSectionResizeMode(1, QHeaderView.ResizeMode.Stretch)
+        header_view.setSectionResizeMode(2, QHeaderView.ResizeMode.Stretch)
+        header_view.setSectionResizeMode(3, QHeaderView.ResizeMode.Fixed)
+        header_view.setSectionResizeMode(4, QHeaderView.ResizeMode.Fixed)
+        header_view.setSectionResizeMode(5, QHeaderView.ResizeMode.Fixed)
 
         self.table.setColumnWidth(0, 60)
         self.table.setColumnWidth(3, 100)
@@ -445,8 +460,6 @@ class DaftarMentorUI(QWidget):
         self.table.verticalHeader().setVisible(False)
         self.table.verticalHeader().setDefaultSectionSize(90)
         self.table.setShowGrid(False)
-        
-        # Mematikan kebijakan fokus pada tabel itu sendiri
         self.table.setFocusPolicy(Qt.FocusPolicy.NoFocus)
         self.table.setSelectionMode(QTableWidget.SelectionMode.NoSelection)
 
@@ -454,24 +467,23 @@ class DaftarMentorUI(QWidget):
         self.adjust_table_height()
 
         table_layout.addWidget(self.table)
-        
+
         bottom_spacer = QWidget()
         bottom_spacer.setFixedHeight(10)
         table_layout.addWidget(bottom_spacer)
-        
+
         main_layout.addWidget(table_card)
 
-        # ===== Tombol Submit =====
+        # ================= SUBMIT BUTTON =================
         submit_btn = QPushButton("Pilih Mentor Terpilih")
         submit_btn.setFont(QFont("Segoe UI", 12, QFont.Weight.Bold))
         submit_btn.setCursor(Qt.CursorShape.PointingHandCursor)
         submit_btn.setFixedHeight(50)
-        # CSS Tombol Submit yang bersih dari outline
         submit_btn.setStyleSheet("""
             QPushButton {
                 background-color: #2196F3; color: white; border: none;
-                border-radius: 12px; padding: 0 40px; 
-                outline: none; /* Kunci */
+                border-radius: 12px; padding: 0 40px;
+                outline: none;
             }
             QPushButton:hover { background-color: #1976D2; margin-top: 2px; }
             QPushButton:pressed { background-color: #1565C0; margin-top: 4px; outline: none; }
@@ -483,10 +495,12 @@ class DaftarMentorUI(QWidget):
         btn_layout.addStretch()
         btn_layout.addWidget(submit_btn)
         main_layout.addLayout(btn_layout)
-        
+
+        # === Pasang scroll ke layout utama widget ===
         layout_wrapper = QVBoxLayout(self)
-        layout_wrapper.setContentsMargins(0,0,0,0)
+        layout_wrapper.setContentsMargins(0, 0, 0, 0)
         layout_wrapper.addWidget(scroll)
+
 
     def create_info_card(self, title, value, bg_style, icon=""):
         card = QFrame()

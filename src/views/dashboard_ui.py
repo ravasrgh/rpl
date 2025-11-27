@@ -10,6 +10,7 @@ class DashboardUI(QWidget):
     """Dashboard dengan Sidebar Navigation"""
     
     # Signals untuk navigasi (forward ke app.py)
+    navigate_to_dashboard = pyqtSignal() 
     navigate_to_profile = pyqtSignal()
     navigate_to_aktivitas = pyqtSignal()
     navigate_to_progress = pyqtSignal()
@@ -59,7 +60,7 @@ class DashboardUI(QWidget):
         self.main_layout.addWidget(self.sidebar)
         
         # Connect sidebar signals ke dashboard signals
-        self.sidebar.dashboard_clicked.connect(self.navigate_to_profile)
+        self.sidebar.dashboard_clicked.connect(self.navigate_to_dashboard)
         self.sidebar.profile_clicked.connect(self.navigate_to_profile)
         self.sidebar.aktivitas_clicked.connect(self.navigate_to_aktivitas)
         self.sidebar.progress_clicked.connect(self.navigate_to_progress)
@@ -173,27 +174,28 @@ class DashboardUI(QWidget):
         grid = QGridLayout()
         grid.setSpacing(20)
 
-        # 1. Langkah (Hijau) - Simpan widget penting ke variable self
-        card_steps, self.lbl_steps_val, self.pbar_steps = self._make_stat_card(
-            "Langkah", "0", "Target: 10.000", 0, "#4CAF50"
+        # --- PERUBAHAN DI SINI (Langkah -> Durasi Olahraga) ---
+        # Kita ubah variable name dari steps ke duration agar rapi
+        card_duration, self.lbl_duration_val, self.pbar_duration = self._make_stat_card(
+            "Durasi Olahraga", "0 Menit", "Target: 60 Menit", 0, "#4CAF50"
         )
         
-        # 2. Minum (Biru)
+        # 2. Minum (Biru) - Tetap
         card_water, self.lbl_water_val, self.pbar_water = self._make_stat_card(
             "Air Minum", "0 ml", "Target: 2.500 ml", 0, "#2196F3"
         )
         
-        # 3. Tidur (Ungu)
+        # 3. Tidur (Ungu) - Tetap
         card_sleep, self.lbl_sleep_val, self.pbar_sleep = self._make_stat_card(
             "Tidur", "0 Jam", "Target: 8 Jam", 0, "#9C27B0"
         )
         
-        # 4. Kalori (Oranye)
+        # 4. Kalori (Oranye) - Tetap
         card_cal, self.lbl_cal_val, self.pbar_cal = self._make_stat_card(
             "Kalori", "0 kkal", "Target: 2.000 kkal", 0, "#FF9800"
         )
 
-        grid.addWidget(card_steps, 0, 0)
+        grid.addWidget(card_duration, 0, 0) # Variable diganti card_duration
         grid.addWidget(card_water, 0, 1)
         grid.addWidget(card_sleep, 0, 2)
         grid.addWidget(card_cal, 0, 3)
@@ -219,7 +221,10 @@ class DashboardUI(QWidget):
 
         # Simpan label value ke self
         c1, self.lbl_rpt_active = self._make_simple_card("Hari Aktif", "0", "Hari")
-        c2, self.lbl_rpt_steps = self._make_simple_card("Total Langkah", "0", "Langkah")
+        
+        # --- PERUBAHAN DI SINI (Total Langkah -> Total Durasi) ---
+        c2, self.lbl_rpt_duration = self._make_simple_card("Total Durasi", "0", "Menit")
+        
         c3, self.lbl_rpt_sleep = self._make_simple_card("Rata-rata Tidur", "0", "Jam")
         c4, self.lbl_rpt_target = self._make_simple_card("Target Tercapai", "0", "Kali")
 
@@ -229,7 +234,6 @@ class DashboardUI(QWidget):
         grid.addWidget(c4, 0, 3)
 
         self.content_layout.addLayout(grid)
-
     # --- HELPER FUNCTIONS (Internal use) ---
     
     def _make_stat_card(self, title, value, subtext, progress, color):
@@ -333,10 +337,13 @@ class DashboardUI(QWidget):
     def set_user_name(self, name):
         self.lbl_welcome_user.setText(f"Selamat datang, {name}!")
 
-    def update_steps(self, current, target):
-        self.lbl_steps_val.setText(f"{current:,}") # Format ribuan (e.g. 1,000)
+    def update_duration(self, current, target):
+        """Update UI untuk Durasi Olahraga (Input dalam menit)"""
+        self.lbl_duration_val.setText(f"{current} Menit")
+        
+        # Menghitung persentase progress bar
         percent = int((current / target) * 100) if target > 0 else 0
-        self.pbar_steps.setValue(min(percent, 100))
+        self.pbar_duration.setValue(min(percent, 100))
 
     def update_water(self, current, target):
         self.lbl_water_val.setText(f"{current} ml")
