@@ -55,7 +55,7 @@ class RegisterUI(QWidget):
         logo_label = QLabel()
         logo_label.setAlignment(Qt.AlignmentFlag.AlignCenter)
         
-        image_path = r"img\logo_program1.png"
+        image_path = r"assets\images\logo_program1.png"
         pixmap = QPixmap(image_path)
         if not pixmap.isNull():
             pixmap = pixmap.scaled(100, 100, Qt.AspectRatioMode.KeepAspectRatio, Qt.TransformationMode.SmoothTransformation)

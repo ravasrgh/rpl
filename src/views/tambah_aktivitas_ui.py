@@ -6,7 +6,6 @@ from PyQt6.QtCore import Qt, pyqtSignal
 from PyQt6.QtGui import QFont
 
 class TambahAktivitasUI(QWidget):
-    # DEFINE SIGNAL AGAR BISA DITANGKAP DI TESTING.PY
     back_clicked = pyqtSignal()
 
     def __init__(self):
@@ -14,23 +13,34 @@ class TambahAktivitasUI(QWidget):
         self.setWindowTitle("Healthy Buddy - Tambah Aktivitas")
         self.resize(1280, 800)
 
+        # --- GLOBAL STYLESHEET (Sama seperti MentorDashboardUI) ---
         self.setStyleSheet("""
             QWidget {
                 background-color: #FFFFFF;
-                color: #000000;
+                color: #212121;
                 font-family: 'Segoe UI', sans-serif;
             }
             QLabel {
-                color: #000000;
+                background-color: transparent;
                 border: none;
+            }
+            QLineEdit, QTextEdit {
+                border: 1px solid #E0E0E0;
+                border-radius: 8px;
+                padding: 10px 15px;
+                font-size: 14px;
+                background-color: #FAFAFA;
+            }
+            QLineEdit:focus, QTextEdit:focus {
+                border: 2px solid #2196F3;
+                background-color: #FFFFFF;
             }
         """)
 
-        main_layout = QHBoxLayout(self)
+        main_layout = QVBoxLayout(self)
         main_layout.setContentsMargins(0, 0, 0, 0)
         main_layout.setSpacing(0)
 
-        # 2. Content
         self.setup_content_area()
         main_layout.addWidget(self.scroll_area)
         
@@ -39,7 +49,7 @@ class TambahAktivitasUI(QWidget):
         self.scroll_area.setWidgetResizable(True)
         self.scroll_area.setFrameShape(QFrame.Shape.NoFrame)
         
-        # === UPDATE STYLE SCROLLBAR (SAMA DENGAN REKOMENDASI_UI) ===
+        # --- SCROLLBAR STYLE (Sama seperti MentorDashboardUI) ---
         self.scroll_area.setStyleSheet("""
             QScrollArea {
                 border: none;
@@ -64,60 +74,141 @@ class TambahAktivitasUI(QWidget):
             }
         """)
         
+        # Container Utama (Background Abu-abu Muda)
         content_widget = QWidget()
-        content_widget.setStyleSheet("background-color: #FFFFFF;")
+        content_widget.setStyleSheet("background-color: #FAFAFA;") 
         
         self.content_layout = QVBoxLayout(content_widget)
-        self.content_layout.setContentsMargins(50, 40, 50, 40)
+        self.content_layout.setContentsMargins(40, 40, 40, 60)
         self.content_layout.setSpacing(25)
 
-        # --- Header ---
-        lbl_header = QLabel("Aktivitas")
-        lbl_header.setStyleSheet("font-size: 16px; font-weight: bold; color: #757575;")
+        # --- HEADER ---
+        lbl_header = QLabel("Aktivitas Baru")
+        lbl_header.setStyleSheet("font-size: 14px; font-weight: bold; color: #757575;")
         self.content_layout.addWidget(lbl_header)
 
-        lbl_question = QLabel("Apa aktivitas yang kamu lakukan?")
-        lbl_question.setWordWrap(True)
-        lbl_question.setStyleSheet("font-size: 28px; font-weight: bold; color: #000000; margin-bottom: 10px;")
+        lbl_question = QLabel("Apa yang ingin kamu catat hari ini?")
+        lbl_question.setStyleSheet("font-size: 24px; font-weight: bold; color: #212121; margin-bottom: 5px;")
         self.content_layout.addWidget(lbl_question)
 
-        # --- Section 1: Tipe Aktivitas (Buttons) ---
-        self.create_type_section()
+        # --- CARD 1: PILIH KATEGORI ---
+        self.create_category_card()
 
-        # --- Section 2: Durasi ---
-        lbl_dur = QLabel("Durasi (Menit)")
-        lbl_dur.setStyleSheet("font-weight: bold; font-size: 14px; margin-top: 10px;")
-        self.content_layout.addWidget(lbl_dur)
+        # --- CARD 2: FORM INPUT (DINAMIS) ---
+        self.form_card = QFrame()
+        self.setup_card_style(self.form_card)
+        self.form_layout = QVBoxLayout(self.form_card)
+        self.form_layout.setContentsMargins(25, 25, 25, 25)
+        self.form_layout.setSpacing(20)
 
-        self.inp_dur = QLineEdit()
-        self.inp_dur.setPlaceholderText("Contoh: 30")
-        self.inp_dur.setFixedHeight(50)
-        self.inp_dur.setStyleSheet("""
-            QLineEdit {
-                border: 1px solid #E0E0E0;
-                border-radius: 8px;
-                padding: 0 15px;
-                font-size: 14px;
-                background-color: #FAFAFA;
-            }
-            QLineEdit:focus {
-                border: 2px solid #2196F3;
+        # Container-container form
+        self.widget_olahraga = QWidget()
+        self.setup_olahraga_ui()
+        self.form_layout.addWidget(self.widget_olahraga)
+
+        self.widget_minum = QWidget()
+        self.setup_minum_ui()
+        self.form_layout.addWidget(self.widget_minum)
+        self.widget_minum.hide()
+
+        self.widget_tidur = QWidget()
+        self.setup_tidur_ui()
+        self.form_layout.addWidget(self.widget_tidur)
+        self.widget_tidur.hide()
+
+        self.content_layout.addWidget(self.form_card)
+
+        # --- CARD 3: CATATAN ---
+        self.create_note_card()
+
+        # --- FOOTER BUTTONS ---
+        self.create_footer_buttons()
+        
+        self.content_layout.addStretch()
+        self.scroll_area.setWidget(content_widget)
+
+    def setup_card_style(self, widget):
+        """Helper untuk membuat widget terlihat seperti Card putih"""
+        widget.setStyleSheet("""
+            QFrame {
                 background-color: #FFFFFF;
+                border-radius: 12px;
+                border: 1px solid #E0E0E0;
             }
         """)
-        self.content_layout.addWidget(self.inp_dur)
 
-        # --- Section 3: Intensitas ---
-        self.create_intensity_section()
+    def create_category_card(self):
+        card = QFrame()
+        self.setup_card_style(card)
+        
+        layout = QVBoxLayout(card)
+        layout.setContentsMargins(25, 20, 25, 25)
+        layout.setSpacing(15)
 
-        # --- Section 4: Catatan ---
-        lbl_note = QLabel("Catatan Pengalaman")
-        lbl_note.setStyleSheet("font-weight: bold; font-size: 14px; margin-top: 10px;")
-        self.content_layout.addWidget(lbl_note)
+        lbl = QLabel("Pilih Kategori")
+        lbl.setStyleSheet("font-weight: bold; font-size: 16px; color: #424242; border: none;")
+        layout.addWidget(lbl)
+
+        btn_layout = QHBoxLayout()
+        btn_layout.setSpacing(15)
+        
+        self.category_group = QButtonGroup(self)
+        self.category_group.setExclusive(True)
+        
+        categories = ["Olahraga", "Minum", "Tidur"]
+        icons = ["🏃", "💧", "😴"]
+        
+        for i, name in enumerate(categories):
+            btn = QPushButton(f"{icons[i]}  {name}")
+            btn.setCheckable(True)
+            btn.setFixedSize(160, 50)
+            btn.setCursor(Qt.CursorShape.PointingHandCursor)
+            if i == 0: btn.setChecked(True)
+            
+            # Style mirip tombol pill di dashboard
+            btn.setStyleSheet("""
+                QPushButton {
+                    background-color: #FFFFFF; 
+                    color: #616161; 
+                    border: 1px solid #E0E0E0; 
+                    border-radius: 25px;
+                    font-weight: 600; 
+                    font-size: 14px;
+                }
+                QPushButton:checked {
+                    background-color: #E3F2FD; 
+                    color: #1976D2; 
+                    border: 1px solid #2196F3;
+                }
+                QPushButton:hover:!checked {
+                    background-color: #F5F5F5;
+                }
+            """)
+            self.category_group.addButton(btn, i)
+            btn_layout.addWidget(btn)
+            
+        btn_layout.addStretch()
+        layout.addLayout(btn_layout)
+        self.content_layout.addWidget(card)
+        
+        # Connect signal
+        self.category_group.buttonClicked.connect(self.on_category_changed)
+
+    def create_note_card(self):
+        card = QFrame()
+        self.setup_card_style(card)
+        
+        layout = QVBoxLayout(card)
+        layout.setContentsMargins(25, 20, 25, 25)
+        
+        lbl_note = QLabel("Catatan Pengalaman / Jurnal")
+        lbl_note.setStyleSheet("font-weight: bold; font-size: 16px; color: #424242; border: none; margin-bottom: 10px;")
+        layout.addWidget(lbl_note)
 
         self.inp_note = QTextEdit()
-        self.inp_note.setPlaceholderText("Ceritakan pengalaman olahragamu hari ini...")
-        self.inp_note.setFixedHeight(120)
+        self.inp_note.setPlaceholderText("Ceritakan pengalamanmu (misal: Tidur nyenyak, lari lancar, dll)...")
+        self.inp_note.setFixedHeight(100)
+        # Style override khusus untuk remove border bawaan textedit agar menyatu dengan style global
         self.inp_note.setStyleSheet("""
             QTextEdit {
                 border: 1px solid #E0E0E0;
@@ -131,118 +222,174 @@ class TambahAktivitasUI(QWidget):
                 background-color: #FFFFFF;
             }
         """)
-        self.content_layout.addWidget(self.inp_note)
+        layout.addWidget(self.inp_note)
+        self.content_layout.addWidget(card)
 
-        self.content_layout.addSpacing(20)
-
-        # --- Footer Buttons ---
-        self.create_footer_buttons()
+    def on_category_changed(self, button):
+        category = button.text()
+        self.widget_olahraga.hide()
+        self.widget_minum.hide()
+        self.widget_tidur.hide()
         
-        self.content_layout.addStretch()
-        self.scroll_area.setWidget(content_widget)
+        if "Olahraga" in category:
+            self.widget_olahraga.show()
+        elif "Minum" in category:
+            self.widget_minum.show()
+        elif "Tidur" in category:
+            self.widget_tidur.show()
 
-    def create_type_section(self):
-        lbl_type = QLabel("Tipe Aktivitas")
-        lbl_type.setStyleSheet("font-weight: bold; font-size: 14px;")
-        self.content_layout.addWidget(lbl_type)
+    # ================= UI SECTIONS (Inside Card) =================
+
+    def setup_olahraga_ui(self):
+        layout = QVBoxLayout(self.widget_olahraga)
+        layout.setContentsMargins(0, 0, 0, 0)
+        layout.setSpacing(20)
+        
+        # Tipe
+        lbl_type = QLabel("Jenis Olahraga")
+        lbl_type.setStyleSheet("font-weight: bold; font-size: 14px; border: none;")
+        layout.addWidget(lbl_type)
 
         type_layout = QHBoxLayout()
-        type_layout.setSpacing(15)
+        self.sport_type_group = QButtonGroup(self)
+        sports = ["Lari", "Jalan", "Berenang", "Bersepeda", "Gym"]
         
-        self.type_group = QButtonGroup(self)
-        self.type_group.setExclusive(True) 
-        
-        activity_types = ["Lari", "Jalan", "Berenang", "Bersepeda", "Tidur", "Minum", "Lainnya"]
-        for i, name in enumerate(activity_types):
+        for i, name in enumerate(sports):
             btn = QPushButton(name)
             btn.setCheckable(True)
-            btn.setFixedSize(150, 50)
+            btn.setFixedSize(110, 40)
             btn.setCursor(Qt.CursorShape.PointingHandCursor)
-            btn.setStyleSheet("""
-                QPushButton {
-                    border: 1px solid #E0E0E0;
-                    border-radius: 8px;
-                    background-color: white;
-                    color: black;
-                    font-weight: bold;
-                    font-size: 14px;
-                }
-                QPushButton:checked {
-                    border: 2px solid #2196F3;
-                    background-color: #E3F2FD;
-                    color: #1976D2;
-                }
-                QPushButton:hover {
-                    background-color: #F5F5F5;
-                    border: 1px solid #BDBDBD;
-                }
-            """)
-            self.type_group.addButton(btn, i)
+            btn.setStyleSheet(self.get_option_btn_style())
+            self.sport_type_group.addButton(btn, i)
             type_layout.addWidget(btn)
-        
         type_layout.addStretch()
-        self.content_layout.addLayout(type_layout)
-        # connect to update duration label/placeholder when type changes
-        for btn in self.type_group.buttons():
-            btn.clicked.connect(self._on_type_changed)
+        layout.addLayout(type_layout)
 
-    def _on_type_changed(self):
-        btn = self.type_group.checkedButton()
-        t = btn.text() if btn else None
-        # change durasi label/placeholder based on type
-        if hasattr(self, 'lbl_dur'):
-            if t == 'Minum':
-                self.lbl_dur.setText('Jumlah (ml)')
-                self.inp_dur.setPlaceholderText('Contoh: 2500')
-            elif t == 'Tidur':
-                self.lbl_dur.setText('Durasi (Jam)')
-                self.inp_dur.setPlaceholderText('Contoh: 7.5')
-            else:
-                self.lbl_dur.setText('Durasi (Menit)')
-                self.inp_dur.setPlaceholderText('Contoh: 30')
+        # Durasi
+        lbl_dur = QLabel("Durasi Olahraga (Menit)")
+        lbl_dur.setStyleSheet("font-weight: bold; font-size: 14px; border: none;")
+        layout.addWidget(lbl_dur)
+        self.inp_sport_dur = QLineEdit()
+        self.inp_sport_dur.setPlaceholderText("Contoh: 45")
+        self.inp_sport_dur.setFixedHeight(45)
+        layout.addWidget(self.inp_sport_dur)
 
-    def create_intensity_section(self):
+        # Intensitas
         lbl_int = QLabel("Intensitas")
-        lbl_int.setStyleSheet("font-weight: bold; font-size: 14px; margin-top: 10px;")
-        self.content_layout.addWidget(lbl_int)
+        lbl_int.setStyleSheet("font-weight: bold; font-size: 14px; border: none;")
+        layout.addWidget(lbl_int)
 
         int_layout = QHBoxLayout()
-        int_layout.setSpacing(15)
-        
         self.int_group = QButtonGroup(self)
-        self.int_group.setExclusive(True)
-
         intensities = ["Rendah", "Sedang", "Tinggi"]
-        
         for i, level in enumerate(intensities):
             btn = QPushButton(level)
             btn.setCheckable(True)
-            btn.setFixedSize(150, 50)
+            btn.setFixedSize(110, 40)
             btn.setCursor(Qt.CursorShape.PointingHandCursor)
-            btn.setStyleSheet("""
-                QPushButton {
-                    border: 1px solid #E0E0E0;
-                    border-radius: 8px;
-                    background-color: white;
-                    color: black;
-                    font-weight: bold;
-                    font-size: 14px;
-                }
-                QPushButton:checked {
-                    border: 2px solid #2196F3;
-                    background-color: #E3F2FD;
-                    color: #1976D2;
-                }
-                QPushButton:hover {
-                    background-color: #F5F5F5;
-                    border: 1px solid #BDBDBD;
-                }
-            """)
+            btn.setStyleSheet(self.get_option_btn_style())
             self.int_group.addButton(btn, i)
             int_layout.addWidget(btn)
-
         int_layout.addStretch()
-        self.content_layout.addLayout(int_layout)
+        layout.addLayout(int_layout)
+
+    def setup_minum_ui(self):
+        layout = QVBoxLayout(self.widget_minum)
+        layout.setContentsMargins(0, 0, 0, 0)
+        layout.setSpacing(20)
+        
+        lbl_vol = QLabel("Jumlah Air Minum (ml)")
+        lbl_vol.setStyleSheet("font-weight: bold; font-size: 14px; border: none;")
+        layout.addWidget(lbl_vol)
+
+        self.inp_water_vol = QLineEdit()
+        self.inp_water_vol.setPlaceholderText("Contoh: 250")
+        self.inp_water_vol.setFixedHeight(45)
+        layout.addWidget(self.inp_water_vol)
+        
+        # Shortcut buttons
+        lbl_quick = QLabel("Tambah Cepat:")
+        lbl_quick.setStyleSheet("font-size: 12px; color: #757575; border: none;")
+        layout.addWidget(lbl_quick)
+
+        quick_layout = QHBoxLayout()
+        quick_vals = [200, 250, 500, 600]
+        for val in quick_vals:
+            btn = QPushButton(f"+{val} ml")
+            btn.setFixedSize(90, 35)
+            btn.setCursor(Qt.CursorShape.PointingHandCursor)
+            btn.setStyleSheet(self.get_shortcut_btn_style())
+            btn.clicked.connect(lambda checked, v=val: self.add_water_val(v))
+            quick_layout.addWidget(btn)
+        quick_layout.addStretch()
+        layout.addLayout(quick_layout)
+
+    def setup_tidur_ui(self):
+        layout = QVBoxLayout(self.widget_tidur)
+        layout.setContentsMargins(0, 0, 0, 0)
+        layout.setSpacing(20)
+
+        lbl_dur = QLabel("Durasi Tidur (Jam)")
+        lbl_dur.setStyleSheet("font-weight: bold; font-size: 14px; border: none;")
+        layout.addWidget(lbl_dur)
+
+        self.inp_sleep_dur = QLineEdit()
+        self.inp_sleep_dur.setPlaceholderText("Contoh: 8")
+        self.inp_sleep_dur.setFixedHeight(45)
+        layout.addWidget(self.inp_sleep_dur)
+
+        # Shortcut buttons
+        quick_layout = QHBoxLayout()
+        quick_vals = [6, 7, 8, 9]
+        for val in quick_vals:
+            btn = QPushButton(f"{val} Jam")
+            btn.setFixedSize(90, 35)
+            btn.setCursor(Qt.CursorShape.PointingHandCursor)
+            btn.setStyleSheet(self.get_shortcut_btn_style())
+            btn.clicked.connect(lambda checked, v=val: self.inp_sleep_dur.setText(str(v)))
+            quick_layout.addWidget(btn)
+        quick_layout.addStretch()
+        layout.addLayout(quick_layout)
+
+    def add_water_val(self, val):
+        current = self.inp_water_vol.text()
+        if not current.isdigit(): current = 0
+        else: current = int(current)
+        self.inp_water_vol.setText(str(current + val))
+
+    # --- Button Styles ---
+    def get_option_btn_style(self):
+        return """
+            QPushButton {
+                border: 1px solid #E0E0E0;
+                border-radius: 8px;
+                background-color: white;
+                color: #424242;
+                font-weight: 600;
+                font-size: 13px;
+            }
+            QPushButton:checked {
+                border: 2px solid #2196F3;
+                background-color: #E3F2FD;
+                color: #1976D2;
+            }
+            QPushButton:hover:!checked {
+                background-color: #F5F5F5;
+            }
+        """
+    
+    def get_shortcut_btn_style(self):
+        return """
+            QPushButton {
+                border: 1px solid #2196F3;
+                color: #2196F3;
+                border-radius: 17px;
+                background: white;
+                font-weight: bold;
+                font-size: 12px;
+            }
+            QPushButton:hover { background-color: #E3F2FD; }
+        """
 
     def create_footer_buttons(self):
         footer_layout = QHBoxLayout()
@@ -256,11 +403,10 @@ class TambahAktivitasUI(QWidget):
                 color: white; 
                 font-weight: bold; 
                 border-radius: 25px;
-                font-size: 14px;
+                font-size: 15px;
                 border: none;
             }
             QPushButton:hover { background-color: #43A047; }
-            QPushButton:pressed { background-color: #388E3C; }
         """)
 
         self.btn_back = QPushButton("Batal")
@@ -272,13 +418,12 @@ class TambahAktivitasUI(QWidget):
                 color: #757575; 
                 font-weight: bold; 
                 border-radius: 25px;
-                font-size: 14px;
+                font-size: 15px;
                 border: 1px solid #E0E0E0;
             }
-            QPushButton:hover { background-color: #F5F5F5; color: #616161; }
+            QPushButton:hover { background-color: #EEEEEE; color: #424242; }
         """)
         
-        # CONNECT SIGNAL: Saat tombol Batal diklik, emit sinyal back_clicked
         self.btn_back.clicked.connect(self.back_clicked.emit)
 
         footer_layout.addWidget(self.btn_save)
@@ -288,56 +433,35 @@ class TambahAktivitasUI(QWidget):
 
         self.content_layout.addLayout(footer_layout)
 
-    # --- PUBLIC METHODS (CONTROLLER API) ---
-
-    def get_activity_data(self):
-        """Mengambil data dari form dalam bentuk dictionary"""
-        type_btn = self.type_group.checkedButton()
-        act_type = type_btn.text() if type_btn else None
-
-        int_btn = self.int_group.checkedButton()
-        intensity = int_btn.text() if int_btn else None
-
-        return {
-            "type": act_type,
-            "duration": self.inp_dur.text(),
-            "intensity": intensity,
-            "note": self.inp_note.toPlainText()
-        }
-    
-    def clear_form(self):
-        """Mereset semua input"""
-        self.inp_dur.clear()
-        self.inp_note.clear()
+    # --- CONTROLLER API ---
+    def get_data(self):
+        cat_btn = self.category_group.checkedButton()
+        category = cat_btn.text().split("  ")[-1] # Remove Icon
         
-        self.type_group.setExclusive(False)
-        for btn in self.type_group.buttons():
-            btn.setChecked(False)
-        self.type_group.setExclusive(True)
+        data = {
+            "category": category,
+            "note": self.inp_note.toPlainText() 
+        }
 
-        self.int_group.setExclusive(False)
-        for btn in self.int_group.buttons():
-            btn.setChecked(False)
-        self.int_group.setExclusive(True)
+        if category == "Olahraga":
+            sport_btn = self.sport_type_group.checkedButton()
+            int_btn = self.int_group.checkedButton()
+            
+            data["type"] = sport_btn.text() if sport_btn else None
+            data["duration"] = self.inp_sport_dur.text()
+            data["intensity"] = int_btn.text() if int_btn else None
+            
+        elif category == "Minum":
+            data["volume_ml"] = self.inp_water_vol.text()
+            
+        elif category == "Tidur":
+            data["duration_hours"] = self.inp_sleep_dur.text()
+
+        return data
 
 if __name__ == "__main__":
     app = QApplication(sys.argv)
     window = TambahAktivitasUI()
-    
-    # --- SIMULASI CONTROLLER ---
-    def handle_save():
-        data = window.get_activity_data()
-        if not data['type']:
-            print("Error: Tipe Aktivitas belum dipilih!")
-        elif not data['duration']:
-            print("Error: Durasi belum diisi!")
-        else:
-            print("Data Disimpan:", data)
-            window.clear_form()
-
-    window.btn_save.clicked.connect(handle_save)
-    # Test signal back
-    window.back_clicked.connect(lambda: print("Sinyal Back Diterima!"))
-    
+    window.btn_save.clicked.connect(lambda: print("Data:", window.get_data()))
     window.show()
     sys.exit(app.exec())

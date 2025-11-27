@@ -29,7 +29,6 @@ class RekomendasiController:
             self.tampilkanError(f"Gagal generate rekomendasi: {e}")
             return []
         
-        self.tampilkanSukses("Rekomendasi berhasil dihasilkan")
         return rekomendasi
 
     def getDataKesehatan(self, user_id: int) -> Optional[Dict[str, Any]]:
