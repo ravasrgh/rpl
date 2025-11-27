@@ -487,9 +487,7 @@ class HealthyBuddyApp:
         try:
             if label:
                 sidebar.set_active_menu(label)
-            # kalau None, biarkan highlight terakhir (misal saat buka Profile)
         except AttributeError:
-            # jaga-jaga kalau SidebarNavigation belum punya set_active_menu
             pass
 
     # ================================
