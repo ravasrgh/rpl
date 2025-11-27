@@ -37,6 +37,7 @@ from views.target_ui import TargetUI
 from views.edit_target_ui import EditTargetUI
 from views.progress_ui import ProgressUI
 from views.daftar_mentor_ui import DaftarMentorUI
+from views.pantau_ui import PantauUI   # <<< PANTAU UI DIPAKAI DI SINI
 
 
 class HealthyBuddyApp:
@@ -142,7 +143,6 @@ class HealthyBuddyApp:
         self.dashboard_shell = dashboard
 
         # Connect sidebar ke method navigasi
-        dashboard.navigate_to_dashboard.connect(self.show_dashboard)
         dashboard.navigate_to_profile.connect(self.navigate_to_profile)
         dashboard.navigate_to_aktivitas.connect(self.navigate_to_aktivitas)
         dashboard.navigate_to_progress.connect(self.navigate_to_progress)
@@ -226,8 +226,8 @@ class HealthyBuddyApp:
     def _ensure_mentor_shell(self):
         """
         Bungkus MentorDashboardUI dengan MentorSidebarNavigation
-        dan sediakan stack di sisi kanan untuk halaman mentor (bimbingan, anak didik, dll).
-        Dibikin full white theme (bukan dark) supaya match BimbinganUI / AnakDidikUI.
+        dan sediakan stack di sisi kanan untuk halaman mentor (bimbingan, anak didik, pantau).
+        Dibikin full white theme (bukan dark) supaya match BimbinganUI / AnakDidikUI / PantauUI.
         """
         if self.mentor_shell is not None:
             return
@@ -263,13 +263,11 @@ class HealthyBuddyApp:
         # FORCE LIGHT THEME DI AREA MENTOR
         # ===============================
 
-        # 1) Bersihin stylesheet lama (kalau UI mentor pakai dark theme global)
         sidebar.setStyleSheet("")
         dashboard.setStyleSheet("")
         mentor_stack.setStyleSheet("")
         container.setStyleSheet("")
 
-        # 2) Paksa semua background di shell mentor jadi putih
         container.setStyleSheet("""
             QWidget#MentorShellRoot,
             QWidget#MentorShellRoot QWidget {
@@ -278,7 +276,6 @@ class HealthyBuddyApp:
             }
         """)
 
-        # 3) Pastikan palette-nya juga putih (buat jaga-jaga)
         for w in (container, mentor_stack, dashboard, sidebar):
             pal = w.palette()
             pal.setColor(QPalette.ColorRole.Window, QColor("#FFFFFF"))
@@ -290,14 +287,9 @@ class HealthyBuddyApp:
         # ===============================
         sidebar.logout_clicked.connect(self.logout)
         sidebar.dashboard_clicked.connect(self.show_dashboard)
-        # menu khusus mentor
         sidebar.bimbingan_clicked.connect(self.show_mentor_bimbingan)
         sidebar.anak_didik_clicked.connect(self.show_mentor_anak_didik)
-        # kalau nanti mau:
-        # sidebar.settings_clicked.connect(self.navigate_to_settings)
-        # sidebar.notification_clicked.connect(self.navigate_to_notifikasi)
-        # sidebar.profile_clicked.connect(self.navigate_to_profile)
-
+        sidebar.pantau_clicked.connect(self.show_mentor_pantau)   # <<< PANTAU DISAMBUNG
 
     def _show_in_mentor_shell(self, widget: QWidget):
         """
@@ -443,47 +435,7 @@ class HealthyBuddyApp:
         self.show_dashboard()
 
     # ================================
-<<<<<<< HEAD
     # DASHBOARD VIEW
-=======
-    # HELPER: SIDEBAR HIGHLIGHT
-    # ================================
-
-    def _update_sidebar(self, active_page: str | None):
-        """
-        Update highlight sidebar berdasarkan nama route.
-        active_page: 'dashboard', 'aktivitas', 'progress', 'target',
-                    'rekomendasi', 'mentor', 'settings', 'notifikasi', atau None
-        """
-        if not self.dashboard_shell or not hasattr(self.dashboard_shell, 'sidebar'):
-            return
-
-        sidebar = self.dashboard_shell.sidebar
-
-        # Mapping nama route -> label menu di sidebar
-        route_to_label = {
-            "dashboard": "Dashboard",
-            "aktivitas": "Aktivitas",
-            "progress": "Progress",
-            "target": "Target",
-            "rekomendasi": "Rekomendasi",
-            "mentor": "Mentor",
-            "settings": "Pengaturan",
-            "notifikasi": "Notifikasi",
-        }
-
-        label = route_to_label.get(active_page)
-        try:
-            if label:
-                sidebar.set_active_menu(label)
-            # kalau None, biarkan highlight terakhir (misal saat buka Profile)
-        except AttributeError:
-            # jaga-jaga kalau SidebarNavigation belum punya set_active_menu
-            pass
-
-    # ================================
-    # DASHBOARD VIEWS
->>>>>>> f397e8e17ce6b7161bba66558fe65ae5b05ff737
     # ================================
     def show_dashboard(self):
         """
@@ -523,9 +475,7 @@ class HealthyBuddyApp:
             if self.dashboard_page is not None:
                 self._show_in_dashboard(self.dashboard_page)
 
-            self._update_sidebar("dashboard")    
-    
-            self.load_view(self.dashboard_shell, route_name="dashboard")
+            self.load_view(dashboard, route_name="dashboard")
             self.logger.info(f"{dashboard_name} loaded successfully")
 
         except Exception as e:
@@ -565,7 +515,6 @@ class HealthyBuddyApp:
 
             if self.dashboard_shell:
                 self._show_in_dashboard(view)
-                self._update_sidebar(None)
                 self.load_view(self.dashboard_shell, controller, route_name="profile")
             else:
                 self.load_view(view, controller, route_name="profile")
@@ -603,14 +552,9 @@ class HealthyBuddyApp:
 
             if self.dashboard_shell:
                 self._show_in_dashboard(view)
-<<<<<<< HEAD
                 self.load_view(
                     self.dashboard_shell, controller, route_name="aktivitas"
                 )
-=======
-                self._update_sidebar("aktivitas")
-                self.load_view(self.dashboard_shell, controller, route_name="aktivitas")
->>>>>>> f397e8e17ce6b7161bba66558fe65ae5b05ff737
             else:
                 self.load_view(view, controller, route_name="aktivitas")
 
@@ -644,14 +588,9 @@ class HealthyBuddyApp:
 
             if self.dashboard_shell:
                 self._show_in_dashboard(view)
-<<<<<<< HEAD
                 self.load_view(
                     self.dashboard_shell, controller, route_name="progress"
                 )
-=======
-                self._update_sidebar("progress")
-                self.load_view(self.dashboard_shell, controller, route_name="progress")
->>>>>>> f397e8e17ce6b7161bba66558fe65ae5b05ff737
             else:
                 self.load_view(view, controller, route_name="progress")
 
@@ -695,7 +634,6 @@ class HealthyBuddyApp:
 
             if self.dashboard_shell:
                 self._show_in_dashboard(stack)
-                self._update_sidebar("target")
                 self.load_view(self.dashboard_shell, controller, route_name="target")
             else:
                 self.load_view(stack, controller, route_name="target")
@@ -732,14 +670,9 @@ class HealthyBuddyApp:
 
             if self.dashboard_shell:
                 self._show_in_dashboard(view)
-<<<<<<< HEAD
                 self.load_view(
                     self.dashboard_shell, controller, route_name="rekomendasi"
                 )
-=======
-                self._update_sidebar("rekomendasi")
-                self.load_view(self.dashboard_shell, controller, route_name="rekomendasi")
->>>>>>> f397e8e17ce6b7161bba66558fe65ae5b05ff737
             else:
                 self.load_view(view, controller, route_name="rekomendasi")
 
@@ -763,14 +696,9 @@ class HealthyBuddyApp:
 
             if self.dashboard_shell:
                 self._show_in_dashboard(notifikasi_view)
-<<<<<<< HEAD
                 self.load_view(
                     self.dashboard_shell, route_name="notifikasi", controller=None
                 )
-=======
-                self._update_sidebar("notifikasi")
-                self.load_view(self.dashboard_shell, route_name="notifikasi", controller=None)
->>>>>>> f397e8e17ce6b7161bba66558fe65ae5b05ff737
             else:
                 self.load_view(notifikasi_view, route_name="notifikasi")
 
@@ -794,7 +722,6 @@ class HealthyBuddyApp:
 
             if self.dashboard_shell:
                 self._show_in_dashboard(settings_view)
-                self._update_sidebar("settings")
                 self.load_view(self.dashboard_shell, route_name="settings")
             else:
                 self.load_view(settings_view, route_name="settings")
@@ -817,14 +744,11 @@ class HealthyBuddyApp:
 
             user_id = user["user_id"]
             view = DaftarMentorUI()
-            view.back_clicked.connect(self.show_dashboard)
-
             controller = MentorController(view, user_id=user_id)
             controller.applyDataToUI()
 
             if self.dashboard_shell:
                 self._show_in_dashboard(view)
-                self._update_sidebar("mentor")
                 self.load_view(self.dashboard_shell, controller, route_name="mentor")
             else:
                 self.load_view(view, controller, route_name="mentor")
@@ -846,11 +770,13 @@ class HealthyBuddyApp:
                 self.logger.warning("Non-mentor mencoba akses halaman bimbingan mentor")
                 return self.show_dashboard()
 
+            self._ensure_mentor_shell()
+
             mentor = session_manager.get_current_user()
             mentor_id = mentor["user_id"]
 
             from views.bimbingan_ui import BimbinganUI
-            from views.feedback_ui import FeedbackUI  # asumsi sudah ada
+            from views.feedback_ui import FeedbackUI
 
             bimbingan_view = BimbinganUI()
             feedback_view = FeedbackUI()
@@ -881,7 +807,7 @@ class HealthyBuddyApp:
             self.show_error("Gagal membuka halaman bimbingan mentor")
 
     def show_mentor_anak_didik(self):
-        """Halaman mentor: daftar anak didik (AnakDidikUI, tanpa controller khusus)."""
+        """Halaman mentor: daftar anak didik (AnakDidikUI, saat ini masih UI-only)."""
         try:
             if not session_manager.is_logged_in():
                 return self.show_login()
@@ -890,14 +816,16 @@ class HealthyBuddyApp:
                 self.logger.warning("Non-mentor mencoba akses halaman anak didik mentor")
                 return self.show_dashboard()
 
+            self._ensure_mentor_shell()
+
             from views.anak_didik_ui import AnakDidikUI
 
             view = AnakDidikUI()
 
-            # contoh: log waktu user klik simpan
+            # sekarang cuma log data yang bakal disimpan
             if hasattr(view, "save_clicked"):
                 view.save_clicked.connect(
-                    lambda data: self.logger.info(f"Perubahan anak didik: {data}")
+                    lambda data: self.logger.info(f"Perubahan anak didik (UI): {data}")
                 )
 
             if self.mentor_shell and self.mentor_stack:
@@ -911,6 +839,89 @@ class HealthyBuddyApp:
         except Exception as e:
             self.logger.error(f"Failed to show mentor anak didik: {e}", exc_info=True)
             self.show_error("Gagal membuka halaman anak didik mentor")
+
+    def show_mentor_pantau(self):
+        """
+        Halaman mentor: Pantau progress anak didik (PantauUI).
+        DI SINI cuma pakai UI yang sudah ada.
+        Untuk menunjukkan koneksi DB, waktu anak didik dipilih:
+        - Cari user_id berdasarkan nama
+        - Ambil 1 progress terbaru dari progress_data
+        - Tampilkan info singkat via QMessageBox + log
+        """
+        try:
+            if not session_manager.is_logged_in():
+                return self.show_login()
+
+            if not session_manager.is_mentor():
+                self.logger.warning("Non-mentor mencoba akses halaman pantau mentor")
+                return self.show_dashboard()
+
+            self._ensure_mentor_shell()
+
+            pantau_view = PantauUI()
+
+            # Hubungkan ke DB lewat handler di main
+            if hasattr(pantau_view, "anak_didik_selected") and self.db_manager is not None:
+
+                def handle_selected(name: str):
+                    try:
+                        conn = self.db_manager.get_connection()
+                        cur = conn.cursor()
+                        # cari user berdasarkan nama
+                        cur.execute(
+                            "SELECT user_id FROM users WHERE nama = ? LIMIT 1",
+                            (name,),
+                        )
+                        row = cur.fetchone()
+                        if not row:
+                            self.logger.info(f"[Pantau] Anak didik '{name}' tidak ditemukan di DB.")
+                            return
+
+                        user_id = row[0]
+                        # ambil progress terakhir
+                        cur.execute(
+                            """
+                            SELECT tanggal, durasi, kalori, catatan
+                            FROM progress_data
+                            WHERE user_id = ?
+                            ORDER BY tanggal DESC
+                            LIMIT 1
+                            """,
+                            (user_id,),
+                        )
+                        prog = cur.fetchone()
+                        if not prog:
+                            self.logger.info(f"[Pantau] Belum ada progress untuk user_id={user_id}")
+                            return
+
+                        tanggal, durasi, kalori, catatan = prog
+                        msg = (
+                            f"Data terakhir untuk {name}:\n"
+                            f"- Tanggal : {tanggal}\n"
+                            f"- Durasi  : {durasi} menit\n"
+                            f"- Kalori  : {kalori} kkal\n"
+                            f"- Catatan : {catatan or '-'}"
+                        )
+                        QMessageBox.information(pantau_view, "Progress Terbaru", msg)
+                        self.logger.info(f"[Pantau] Loaded latest progress for {name} (user_id={user_id})")
+
+                    except Exception as e:
+                        self.logger.error(f"Error membaca progress di Pantau: {e}", exc_info=True)
+
+                pantau_view.anak_didik_selected.connect(handle_selected)
+
+            if self.mentor_shell and self.mentor_stack:
+                self._show_in_mentor_shell(pantau_view)
+                self.load_view(self.mentor_shell, controller=None, route_name="mentor_pantau")
+            else:
+                self.load_view(pantau_view, controller=None, route_name="mentor_pantau")
+
+            self.logger.info("Navigated to mentor pantau view")
+
+        except Exception as e:
+            self.logger.error(f"Failed to show mentor pantau: {e}", exc_info=True)
+            self.show_error("Gagal membuka halaman pantau mentor")
 
     # ================================
     # NAVIGATION - GO BACK
@@ -935,6 +946,7 @@ class HealthyBuddyApp:
                     "mentor": self.navigate_to_mentor,
                     "mentor_bimbingan": self.show_mentor_bimbingan,
                     "mentor_anak_didik": self.show_mentor_anak_didik,
+                    "mentor_pantau": self.show_mentor_pantau,   # <<< BACK SUPPORT
                 }
 
                 self.current_route = None
