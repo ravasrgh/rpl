@@ -236,18 +236,17 @@ class TargetUI(QWidget):
 
         # --- Data Target ---
         self.target_data = [
-            {"jenis": "Langkah", "current": 8500, "target": 10000, "satuan": "langkah", "icon": "🚶"},
+            # Ganti Langkah menjadi Durasi Olahraga
+            {"jenis": "Durasi Olahraga", "current": 0, "target": 60, "satuan": "menit", "icon": "🏃"},
             {"jenis": "Tidur", "current": 7.5, "target": 8, "satuan": "jam", "icon": "😴"},
             {"jenis": "Minum", "current": 2.5, "target": 3, "satuan": "liter", "icon": "💧"},
             {"jenis": "Kalori Terbakar", "current": 400, "target": 600, "satuan": "kkal", "icon": "🔥"},
         ]
 
-        # Container kartu (2 kolom, rapi)
+        # Container kartu
         cards_container = QWidget()
         cards_layout = QHBoxLayout(cards_container)
         cards_layout.setSpacing(22)
-
-        # buat dua kolom vertikal
         left_col = QVBoxLayout()
         left_col.setSpacing(20)
         right_col = QVBoxLayout()
@@ -255,23 +254,17 @@ class TargetUI(QWidget):
 
         for i, data in enumerate(self.target_data):
             card = TargetCard(
-                data["jenis"],
-                data["current"],
-                data["target"],
-                data["satuan"],
-                data.get("icon", "")
+                data["jenis"], data["current"], data["target"],
+                data["satuan"], data.get("icon", "")
             )
             self.cards.append(card)
-            if i % 2 == 0:
-                left_col.addWidget(card)
-            else:
-                right_col.addWidget(card)
+            if i % 2 == 0: left_col.addWidget(card)
+            else: right_col.addWidget(card)
 
         left_col.addStretch()
         right_col.addStretch()
         cards_layout.addLayout(left_col)
         cards_layout.addLayout(right_col)
-
         main_layout.addWidget(cards_container)
 
         # ---------- Edit Target ----------
@@ -380,40 +373,35 @@ class TargetUI(QWidget):
 
     def update_target_data(self, target_list):
         """Dipanggil controller untuk meng-update data target."""
-        # Create mapping of jenis -> card by matching jenis names
-        jenis_to_card = {}
-        for card in self.cards:
-            jenis_key = card.jenis.lower().replace(" ", "_").replace("kalori_terbakar", "kalori").replace("air_", "").replace("minum", "minum").replace("tidur", "waktu_tidur").replace("langkah", "langkah")
-            # Simpler: just use the lowercase and strip
-            jenis_simple = card.jenis.lower().strip()
-            jenis_to_card[jenis_simple] = card
+        # Mapping judul kartu (lowercase) -> Widget Card
+        # "durasi olahraga" -> Card Object
+        jenis_to_card = {c.jenis.lower(): c for c in self.cards}
         
-        # Update cards by matching jenis
         for data in target_list:
-            jenis = data.get("jenis", "").lower().strip()
-            # Map controller jenis names to card jenis names
-            if jenis == "langkah":
-                card = jenis_to_card.get("langkah")
-            elif jenis == "waktu_tidur":
-                card = jenis_to_card.get("tidur")
-            elif jenis == "minum":
-                card = jenis_to_card.get("minum")
-            elif jenis == "kalori":
-                card = jenis_to_card.get("kalori terbakar") or jenis_to_card.get("kalori")
-            else:
-                card = None
+            raw_jenis = data.get("jenis", "").lower().strip()
             
+            # --- PERUBAHAN LOGIKA MAPPING DI SINI ---
+            card = None
+            if raw_jenis == "durasi_olahraga" or raw_jenis == "durasi olahraga":
+                card = jenis_to_card.get("durasi olahraga")
+                # Pastikan satuan berubah jika perlu
+                if card: card.satuan = "menit"
+            
+            elif raw_jenis == "waktu_tidur" or "tidur" in raw_jenis:
+                card = jenis_to_card.get("tidur")
+                if card: card.satuan = "jam"
+                
+            elif raw_jenis == "minum" or "air" in raw_jenis:
+                card = jenis_to_card.get("minum")
+                if card: card.satuan = "liter" # atau ml tergantung preferensi
+                
+            elif "kalori" in raw_jenis:
+                # Menangani 'kalori' atau 'kalori terbakar'
+                card = jenis_to_card.get("kalori terbakar") or jenis_to_card.get("kalori")
+                if card: card.satuan = "kkal"
+            
+            # Jika kartu ditemukan, update nilainya
             if card:
-                # Update both values and satuan
                 card.nilai_current = data["current"]
                 card.nilai_target = data["target"]
-                # Also update satuan based on jenis
-                if jenis == "langkah":
-                    card.satuan = "langkah"
-                elif jenis == "waktu_tidur":
-                    card.satuan = "jam"
-                elif jenis == "minum":
-                    card.satuan = "liter"
-                elif jenis == "kalori":
-                    card.satuan = "kkal"
                 card._apply_progress()
