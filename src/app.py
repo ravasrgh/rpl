@@ -142,7 +142,26 @@ class HealthyBuddyApp:
         dashboard = DashboardUI()
         self.dashboard_shell = dashboard
 
-        # Connect sidebar ke method navigasi
+        # ===============================
+        # KONEKSI TOMBOL DASHBOARD / BERANDA (USER)
+        # ===============================
+        try:
+            # kalau DashboardUI punya sinyal langsung
+            if hasattr(dashboard, "navigate_to_dashboard"):
+                dashboard.navigate_to_dashboard.connect(self.show_dashboard)
+            elif hasattr(dashboard, "navigate_to_home"):
+                dashboard.navigate_to_home.connect(self.show_dashboard)
+
+            # kalau sinyalnya ada di sidebar (paling umum)
+            if hasattr(dashboard, "sidebar"):
+                if hasattr(dashboard.sidebar, "dashboard_clicked"):
+                    dashboard.sidebar.dashboard_clicked.connect(self.show_dashboard)
+                elif hasattr(dashboard.sidebar, "home_clicked"):
+                    dashboard.sidebar.home_clicked.connect(self.show_dashboard)
+        except Exception as e:
+            self.logger.warning(f"Gagal menghubungkan tombol dashboard user: {e}")
+
+        # Connect sidebar ke method navigasi lain
         dashboard.navigate_to_profile.connect(self.navigate_to_profile)
         dashboard.navigate_to_aktivitas.connect(self.navigate_to_aktivitas)
         dashboard.navigate_to_progress.connect(self.navigate_to_progress)
@@ -150,6 +169,8 @@ class HealthyBuddyApp:
         dashboard.navigate_to_rekomendasi.connect(self.navigate_to_rekomendasi)
         dashboard.navigate_to_notifikasi.connect(self.navigate_to_notifikasi)
         dashboard.navigate_to_settings.connect(self.navigate_to_settings)
+
+        # tombol "Mentor" di sidebar user
         dashboard.sidebar.mentor_clicked.connect(self.navigate_to_mentor)
         dashboard.logout_requested.connect(self.logout)
 
@@ -259,10 +280,6 @@ class HealthyBuddyApp:
         self.mentor_dashboard = dashboard
         self.mentor_stack = mentor_stack
 
-        # ===============================
-        # FORCE LIGHT THEME DI AREA MENTOR
-        # ===============================
-
         sidebar.setStyleSheet("")
         dashboard.setStyleSheet("")
         mentor_stack.setStyleSheet("")
@@ -282,14 +299,19 @@ class HealthyBuddyApp:
             w.setPalette(pal)
             w.setAutoFillBackground(True)
 
-        # ===============================
-        # Sambungin signal sidebar
-        # ===============================
+        try:
+            if hasattr(sidebar, "dashboard_clicked"):
+                sidebar.dashboard_clicked.connect(self.show_dashboard)
+            elif hasattr(sidebar, "home_clicked"):
+                sidebar.home_clicked.connect(self.show_dashboard)
+        except Exception as e:
+            self.logger.warning(f"Gagal menghubungkan tombol dashboard mentor: {e}")
+
         sidebar.logout_clicked.connect(self.logout)
-        sidebar.dashboard_clicked.connect(self.show_dashboard)
         sidebar.bimbingan_clicked.connect(self.show_mentor_bimbingan)
         sidebar.anak_didik_clicked.connect(self.show_mentor_anak_didik)
-        sidebar.pantau_clicked.connect(self.show_mentor_pantau)   # <<< PANTAU DISAMBUNG
+        if hasattr(sidebar, "pantau_clicked"):
+            sidebar.pantau_clicked.connect(self.show_mentor_pantau)
 
     def _show_in_mentor_shell(self, widget: QWidget):
         """
