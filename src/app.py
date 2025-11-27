@@ -6,8 +6,16 @@ import sys
 import os
 from typing import Optional
 
-from PyQt6.QtWidgets import (QApplication, QMessageBox, QStackedWidget, QWidget, QVBoxLayout)
+from PyQt6.QtWidgets import (
+    QApplication,
+    QMessageBox,
+    QStackedWidget,
+    QWidget,
+    QVBoxLayout,
+    QHBoxLayout
+)
 from PyQt6.QtCore import QTimer
+from PyQt6.QtGui import QPalette, QColor
 
 from config import settings
 from database.db_manager import DatabaseManager
@@ -42,16 +50,27 @@ class HealthyBuddyApp:
 
     def __init__(self):
         self.qt_app: Optional[QApplication] = None
-        self.current_view = None          
+        self.current_view = None
         self.current_controller = None
         self.db_manager: Optional[DatabaseManager] = None
         self.logger = logger
-        self.navigation_history = []      
-        self.current_route = None         
-        self.dashboard_shell = None      
-        self.dashboard_page = None       
-        self.dashboard_current_widget = None  
-        # Optional refs to refresh views when aktivitas changes
+
+        # navigation
+        self.navigation_history = []      # Stack untuk navigasi back
+        self.current_route = None         # Track rute saat ini
+
+        # dashboard shell (user)
+        self.dashboard_shell = None       # instance DashboardUI (punya sidebar)
+        self.dashboard_page = None        # widget halaman dashboard asli
+        self.dashboard_current_widget = None  # widget yang lagi tampil di content area
+
+        # dashboard shell (mentor)
+        self.mentor_shell = None          # wrapper [sidebar + mentor content]
+        self.mentor_sidebar = None        # instance MentorSidebarNavigation
+        self.mentor_dashboard = None      # instance MentorDashboardUI (halaman utama mentor)
+        self.mentor_stack: Optional[QStackedWidget] = None  # content area mentor (kanan)
+
+        # refs untuk auto refresh setelah aktivitas
         self._progress_controller_ref = None
         self._progress_view_ref = None
         self._target_controller_ref = None
@@ -107,7 +126,7 @@ class HealthyBuddyApp:
         return count == 0
 
     # ================================
-    # HELPER: DASHBOARD SHELL
+    # HELPER: DASHBOARD SHELL (USER)
     # ================================
     def _ensure_dashboard_shell(self):
         """
@@ -133,11 +152,11 @@ class HealthyBuddyApp:
         dashboard.sidebar.mentor_clicked.connect(self.navigate_to_mentor)
         dashboard.logout_requested.connect(self.logout)
 
-        # Set user name on dashboard
+        # Set user name on dashboard (kalau ada)
         user_data = session_manager.get_current_user()
-        if user_data:
+        if user_data and hasattr(dashboard, "set_user_name"):
             try:
-                name = user_data.get('nama') or user_data.get('username')
+                name = user_data.get("nama") or user_data.get("username")
                 dashboard.set_user_name(name)
             except Exception:
                 pass
@@ -153,7 +172,7 @@ class HealthyBuddyApp:
         if not self.dashboard_shell or self.dashboard_page is not None:
             return
 
-        layout = self.dashboard_shell.content_layout 
+        layout = self.dashboard_shell.content_layout
         page = QWidget()
         page_layout = QVBoxLayout(page)
         page_layout.setContentsMargins(0, 0, 0, 0)
@@ -186,12 +205,116 @@ class HealthyBuddyApp:
 
         if self.dashboard_current_widget is not None:
             layout.removeWidget(self.dashboard_current_widget)
-            self.dashboard_current_widget.setParent(None) 
+            self.dashboard_current_widget.setParent(None)
 
         layout.addWidget(widget)
         widget.show()
         self.dashboard_current_widget = widget
 
+    def _set_sidebar_active(self, menu_name: str):
+        """Set menu aktif di sidebar tanpa menyentuh kode UI."""
+        if self.dashboard_shell and hasattr(self.dashboard_shell, "sidebar"):
+            try:
+                self.dashboard_shell.sidebar.set_active_menu(menu_name)
+            except Exception as e:
+                self.logger.warning(f"Gagal set active menu sidebar: {e}")
+
+    # ================================
+    # HELPER: DASHBOARD SHELL (MENTOR)
+    # ================================
+    def _ensure_mentor_shell(self):
+        """
+        Bungkus MentorDashboardUI dengan MentorSidebarNavigation
+        dan sediakan stack di sisi kanan untuk halaman mentor (bimbingan, anak didik, dll).
+        Dibikin full white theme (bukan dark) supaya match BimbinganUI / AnakDidikUI.
+        """
+        if self.mentor_shell is not None:
+            return
+
+        from views.mentor_dashboard_ui import MentorDashboardUI
+        from views.mentor_sidebar_ui import MentorSidebarNavigation
+
+        container = QWidget()
+        container.setObjectName("MentorShellRoot")
+
+        layout = QHBoxLayout(container)
+        layout.setContentsMargins(0, 0, 0, 0)
+        layout.setSpacing(0)
+
+        sidebar = MentorSidebarNavigation()
+        sidebar.setObjectName("MentorSidebarRoot")
+
+        dashboard = MentorDashboardUI()
+
+        # Stack untuk area konten mentor di kanan
+        mentor_stack = QStackedWidget()
+        mentor_stack.addWidget(dashboard)
+
+        layout.addWidget(sidebar)
+        layout.addWidget(mentor_stack, 1)
+
+        self.mentor_shell = container
+        self.mentor_sidebar = sidebar
+        self.mentor_dashboard = dashboard
+        self.mentor_stack = mentor_stack
+
+        # ===============================
+        # FORCE LIGHT THEME DI AREA MENTOR
+        # ===============================
+
+        # 1) Bersihin stylesheet lama (kalau UI mentor pakai dark theme global)
+        sidebar.setStyleSheet("")
+        dashboard.setStyleSheet("")
+        mentor_stack.setStyleSheet("")
+        container.setStyleSheet("")
+
+        # 2) Paksa semua background di shell mentor jadi putih
+        container.setStyleSheet("""
+            QWidget#MentorShellRoot,
+            QWidget#MentorShellRoot QWidget {
+                background-color: #FFFFFF;
+                color: #263238;
+            }
+        """)
+
+        # 3) Pastikan palette-nya juga putih (buat jaga-jaga)
+        for w in (container, mentor_stack, dashboard, sidebar):
+            pal = w.palette()
+            pal.setColor(QPalette.ColorRole.Window, QColor("#FFFFFF"))
+            w.setPalette(pal)
+            w.setAutoFillBackground(True)
+
+        # ===============================
+        # Sambungin signal sidebar
+        # ===============================
+        sidebar.logout_clicked.connect(self.logout)
+        sidebar.dashboard_clicked.connect(self.show_dashboard)
+        # menu khusus mentor
+        sidebar.bimbingan_clicked.connect(self.show_mentor_bimbingan)
+        sidebar.anak_didik_clicked.connect(self.show_mentor_anak_didik)
+        # kalau nanti mau:
+        # sidebar.settings_clicked.connect(self.navigate_to_settings)
+        # sidebar.notification_clicked.connect(self.navigate_to_notifikasi)
+        # sidebar.profile_clicked.connect(self.navigate_to_profile)
+
+
+    def _show_in_mentor_shell(self, widget: QWidget):
+        """
+        Ganti isi panel kanan mentor (di dalam self.mentor_stack) dengan widget yang diberikan.
+        Sidebar tetap.
+        """
+        if not self.mentor_shell or not self.mentor_stack:
+            return
+
+        if self.mentor_stack.indexOf(widget) == -1:
+            self.mentor_stack.addWidget(widget)
+
+        self.mentor_stack.setCurrentWidget(widget)
+        widget.show()
+
+    # ================================
+    # HELPER: UPDATE DASHBOARD USER
+    # ================================
     def _update_dashboard_cards(self):
         """Update dashboard cards dengan data target dari database"""
         if not self.dashboard_shell:
@@ -202,31 +325,37 @@ class HealthyBuddyApp:
             return
 
         try:
-            user_id = user_data['user_id']
-            tgt_ctrl = TargetController(target_ui=self.dashboard_shell, edit_target_ui=None, stack=None)
+            user_id = user_data["user_id"]
+            tgt_ctrl = TargetController(
+                target_ui=self.dashboard_shell, edit_target_ui=None, stack=None
+            )
             ui_list = tgt_ctrl.applyTargetsToUI(user_id, None)
-            
+
             for entry in ui_list:
-                jenis = entry.get('jenis')
-                cur = entry.get('current', 0) or 0
-                tgt = entry.get('target', 0) or 0
-                
-                if jenis == 'langkah':
+                jenis = entry.get("jenis")
+                cur = entry.get("current", 0) or 0
+                tgt = entry.get("target", 0) or 0
+
+                if jenis == "langkah":
                     try:
                         self.dashboard_shell.update_steps(int(cur), int(tgt))
                     except Exception:
                         pass
-                elif jenis == 'minum':
+                elif jenis == "minum":
                     try:
-                        self.dashboard_shell.update_water(int(cur * 1000), int(tgt * 1000))
+                        self.dashboard_shell.update_water(
+                            int(cur * 1000), int(tgt * 1000)
+                        )
                     except Exception:
                         pass
-                elif jenis == 'waktu_tidur':
+                elif jenis == "waktu_tidur":
                     try:
-                        self.dashboard_shell.update_sleep(round(cur, 1), round(tgt, 1) if tgt else 0)
+                        self.dashboard_shell.update_sleep(
+                            round(cur, 1), round(tgt, 1) if tgt else 0
+                        )
                     except Exception:
                         pass
-                elif jenis == 'kalori':
+                elif jenis == "kalori":
                     try:
                         self.dashboard_shell.update_calories(int(cur), int(tgt))
                     except Exception:
@@ -241,7 +370,7 @@ class HealthyBuddyApp:
         """
         Load view baru, cleanup view/controller lama, simpan history, dan tampilkan UI.
         NOTE: kalau view-nya sama (misal dashboard shell), jangan di-close supaya
-        window nggak kedip / hilang-muncul lagi.
+        window nggak kedip.
         """
         try:
             # 1. HISTORY NAVIGATION
@@ -258,7 +387,9 @@ class HealthyBuddyApp:
                     pass
 
             # 3. CLEANUP CONTROLLER LAMA
-            if self.current_controller and hasattr(self.current_controller, "cleanup"):
+            if self.current_controller and hasattr(
+                self.current_controller, "cleanup"
+            ):
                 try:
                     self.current_controller.cleanup()
                 except Exception:
@@ -270,7 +401,9 @@ class HealthyBuddyApp:
 
             # 5. TAMPILKAN UI
             view.show()
-            self.logger.info(f"[NAVIGATION] -> {route_name or view.__class__.__name__}")
+            self.logger.info(
+                f"[NAVIGATION] -> {route_name or view.__class__.__name__}"
+            )
 
         except Exception as e:
             self.logger.error(f"Error loading view: {e}", exc_info=True)
@@ -303,11 +436,13 @@ class HealthyBuddyApp:
 
     def on_login_success(self):
         """Callback saat login berhasil"""
-        self.logger.info(f"Login success for user: {session_manager.get_current_user()['username']}")
+        self.logger.info(
+            f"Login success for user: {session_manager.get_current_user()['username']}"
+        )
         self.show_dashboard()
 
     # ================================
-    # DASHBOARD VIEWS
+    # DASHBOARD VIEW
     # ================================
     def show_dashboard(self):
         """
@@ -322,17 +457,20 @@ class HealthyBuddyApp:
                 return
 
             user_data = session_manager.get_current_user()
-            self.logger.info(f"Loading dashboard for {user_data['role']}: {user_data['username']}")
+            role = str(user_data.get("role", "")).lower()
+            self.logger.info(
+                f"Loading dashboard for {user_data['role']}: {user_data['username']}"
+            )
 
+            # ========== DASHBOARD MENTOR ==========
             if session_manager.is_mentor():
-                from views.mentor_dashboard_ui import MentorDashboardUI
-
-                dashboard = MentorDashboardUI()
+                self._ensure_mentor_shell()
                 dashboard_name = "Mentor Dashboard"
-                self.load_view(dashboard, route_name="dashboard")
+                self.load_view(self.mentor_shell, route_name="dashboard_mentor")
                 self.logger.info(f"{dashboard_name} loaded successfully")
                 return
 
+            # ========== DASHBOARD USER ==========
             self._ensure_dashboard_shell()
             dashboard = self.dashboard_shell
             dashboard_name = "User Dashboard"
@@ -340,6 +478,7 @@ class HealthyBuddyApp:
             # Update dashboard cards dengan data real
             self._update_dashboard_cards()
 
+            # tampilkan halaman dashboard asli di content area
             if self.dashboard_page is not None:
                 self._show_in_dashboard(self.dashboard_page)
 
@@ -351,7 +490,7 @@ class HealthyBuddyApp:
             self.show_error("Gagal membuka dashboard")
 
     # ================================
-    # NAVIGATION METHODS
+    # NAVIGATION METHODS (USER)
     # ================================
     def navigate_to_profile(self):
         """Navigate ke halaman profil user (dalam shell sidebar)."""
@@ -362,6 +501,7 @@ class HealthyBuddyApp:
             user = session_manager.get_current_user()
             if not user:
                 return self.show_login()
+
             user_id = user["user_id"]
 
             view = ProfileUI()
@@ -369,12 +509,16 @@ class HealthyBuddyApp:
             controller.uploadDataUI(user_id)
 
             view.back_clicked.connect(self.show_dashboard)
-            
+
             def handle_save_profile(data, c=controller, uid=user_id):
                 c.simpanDariUI(uid, data)
 
-            view.save_profile.connect(handle_save_profile)
-            view.profile_image_changed.connect(lambda path: self.logger.info(f"Profile image changed: {path}"))
+            if hasattr(view, "save_profile"):
+                view.save_profile.connect(handle_save_profile)
+            if hasattr(view, "profile_image_changed"):
+                view.profile_image_changed.connect(
+                    lambda path: self.logger.info(f"Profile image changed: {path}")
+                )
 
             if self.dashboard_shell:
                 self._show_in_dashboard(view)
@@ -389,7 +533,7 @@ class HealthyBuddyApp:
             self.show_error("Gagal membuka profil")
 
     def navigate_to_aktivitas(self):
-        """Navigate ke halaman aktivitas (pakai shell kalau ada)."""
+        """Navigate ke halaman aktivitas (pakai AktivitasController + DB)."""
         try:
             if not session_manager.is_logged_in():
                 return self.show_login()
@@ -404,7 +548,7 @@ class HealthyBuddyApp:
             view = AktivitasUI()
             controller = AktivitasController(view, user_id=user_id)
 
-            # Listen to activity_saved events to refresh progress/targets
+            # activity_saved -> refresh progress & target
             try:
                 controller.activity_saved.connect(self._on_activity_saved)
             except Exception:
@@ -415,7 +559,9 @@ class HealthyBuddyApp:
 
             if self.dashboard_shell:
                 self._show_in_dashboard(view)
-                self.load_view(self.dashboard_shell, controller, route_name="aktivitas")
+                self.load_view(
+                    self.dashboard_shell, controller, route_name="aktivitas"
+                )
             else:
                 self.load_view(view, controller, route_name="aktivitas")
 
@@ -439,7 +585,8 @@ class HealthyBuddyApp:
 
             view = ProgressUI()
             controller = ProgressController(view)
-            # Cache refs so aktivitas events can refresh this view
+
+            # cache refs supaya bisa di-refresh saat aktivitas disimpan
             self._progress_controller_ref = controller
             self._progress_view_ref = view
             controller.applyProgressToUI(user_id)
@@ -448,7 +595,9 @@ class HealthyBuddyApp:
 
             if self.dashboard_shell:
                 self._show_in_dashboard(view)
-                self.load_view(self.dashboard_shell, controller, route_name="progress")
+                self.load_view(
+                    self.dashboard_shell, controller, route_name="progress"
+                )
             else:
                 self.load_view(view, controller, route_name="progress")
 
@@ -478,12 +627,17 @@ class HealthyBuddyApp:
             stack.addWidget(edit_view)
             stack.setCurrentWidget(target_view)
 
-            controller = TargetController(target_ui=target_view, edit_target_ui=edit_view, stack=stack)
-            # Cache refs so aktivitas events can refresh targets
+            controller = TargetController(
+                target_ui=target_view, edit_target_ui=edit_view, stack=stack
+            )
+
+            # cache refs supaya bisa di-refresh dari aktivitas
             self._target_controller_ref = controller
             self._target_view_ref = target_view
+
             controller.applyTargetsToUI(user_id, target_view)
-            target_view.back_clicked.connect(self.show_dashboard)
+            if hasattr(target_view, "back_clicked"):
+                target_view.back_clicked.connect(self.show_dashboard)
 
             if self.dashboard_shell:
                 self._show_in_dashboard(stack)
@@ -512,16 +666,20 @@ class HealthyBuddyApp:
             view = RekomendasiUI()
             controller = RekomendasiController(view)
 
-            view.back_clicked.connect(self.show_dashboard)
+            if hasattr(view, "back_clicked"):
+                view.back_clicked.connect(self.show_dashboard)
             controller.applyRekomendasiToUI(user_id)
 
-            view.filter_changed.connect(
-                lambda cat: self.logger.info(f"Filter rekomendasi: {cat}")
-            )
+            if hasattr(view, "filter_changed"):
+                view.filter_changed.connect(
+                    lambda cat: self.logger.info(f"Filter rekomendasi: {cat}")
+                )
 
             if self.dashboard_shell:
                 self._show_in_dashboard(view)
-                self.load_view(self.dashboard_shell, controller, route_name="rekomendasi")
+                self.load_view(
+                    self.dashboard_shell, controller, route_name="rekomendasi"
+                )
             else:
                 self.load_view(view, controller, route_name="rekomendasi")
 
@@ -540,11 +698,14 @@ class HealthyBuddyApp:
             from views.notifikasi_ui import NotifikasiUI
 
             notifikasi_view = NotifikasiUI()
-            notifikasi_view.back_clicked.connect(self.show_dashboard)
+            if hasattr(notifikasi_view, "back_clicked"):
+                notifikasi_view.back_clicked.connect(self.show_dashboard)
 
             if self.dashboard_shell:
                 self._show_in_dashboard(notifikasi_view)
-                self.load_view(self.dashboard_shell, route_name="notifikasi", controller=None)
+                self.load_view(
+                    self.dashboard_shell, route_name="notifikasi", controller=None
+                )
             else:
                 self.load_view(notifikasi_view, route_name="notifikasi")
 
@@ -563,7 +724,8 @@ class HealthyBuddyApp:
             from views.setelan_ui import SetelanUI
 
             settings_view = SetelanUI()
-            settings_view.back_clicked.connect(self.show_dashboard)
+            if hasattr(settings_view, "back_clicked"):
+                settings_view.back_clicked.connect(self.show_dashboard)
 
             if self.dashboard_shell:
                 self._show_in_dashboard(settings_view)
@@ -590,7 +752,6 @@ class HealthyBuddyApp:
             user_id = user["user_id"]
             view = DaftarMentorUI()
             controller = MentorController(view, user_id=user_id)
-
             controller.applyDataToUI()
 
             if self.dashboard_shell:
@@ -604,6 +765,85 @@ class HealthyBuddyApp:
             self.show_error("Gagal membuka daftar mentor")
 
     # ================================
+    # NAVIGATION METHODS (MENTOR)
+    # ================================
+    def show_mentor_bimbingan(self):
+        """Halaman mentor: daftar bimbingan (BimbinganUI + BimbinganController)."""
+        try:
+            if not session_manager.is_logged_in():
+                return self.show_login()
+
+            if not session_manager.is_mentor():
+                self.logger.warning("Non-mentor mencoba akses halaman bimbingan mentor")
+                return self.show_dashboard()
+
+            mentor = session_manager.get_current_user()
+            mentor_id = mentor["user_id"]
+
+            from views.bimbingan_ui import BimbinganUI
+            from views.feedback_ui import FeedbackUI  # asumsi sudah ada
+
+            bimbingan_view = BimbinganUI()
+            feedback_view = FeedbackUI()
+
+            # stack lokal untuk switch Bimbingan <-> Feedback
+            local_stack = QStackedWidget()
+            local_stack.addWidget(bimbingan_view)
+            local_stack.addWidget(feedback_view)
+            local_stack.setCurrentWidget(bimbingan_view)
+
+            controller = BimbinganController(
+                bimbingan_ui=bimbingan_view,
+                feedback_ui=feedback_view,
+                stacked_widget=local_stack,
+                mentor_id=mentor_id,
+            )
+
+            if self.mentor_shell and self.mentor_stack:
+                self._show_in_mentor_shell(local_stack)
+                self.load_view(self.mentor_shell, controller, route_name="mentor_bimbingan")
+            else:
+                self.load_view(local_stack, controller, route_name="mentor_bimbingan")
+
+            self.logger.info("Navigated to mentor bimbingan view")
+
+        except Exception as e:
+            self.logger.error(f"Failed to show mentor bimbingan: {e}", exc_info=True)
+            self.show_error("Gagal membuka halaman bimbingan mentor")
+
+    def show_mentor_anak_didik(self):
+        """Halaman mentor: daftar anak didik (AnakDidikUI, tanpa controller khusus)."""
+        try:
+            if not session_manager.is_logged_in():
+                return self.show_login()
+
+            if not session_manager.is_mentor():
+                self.logger.warning("Non-mentor mencoba akses halaman anak didik mentor")
+                return self.show_dashboard()
+
+            from views.anak_didik_ui import AnakDidikUI
+
+            view = AnakDidikUI()
+
+            # contoh: log waktu user klik simpan
+            if hasattr(view, "save_clicked"):
+                view.save_clicked.connect(
+                    lambda data: self.logger.info(f"Perubahan anak didik: {data}")
+                )
+
+            if self.mentor_shell and self.mentor_stack:
+                self._show_in_mentor_shell(view)
+                self.load_view(self.mentor_shell, controller=None, route_name="mentor_anak_didik")
+            else:
+                self.load_view(view, controller=None, route_name="mentor_anak_didik")
+
+            self.logger.info("Navigated to mentor anak didik view")
+
+        except Exception as e:
+            self.logger.error(f"Failed to show mentor anak didik: {e}", exc_info=True)
+            self.show_error("Gagal membuka halaman anak didik mentor")
+
+    # ================================
     # NAVIGATION - GO BACK
     # ================================
     def go_back(self):
@@ -615,6 +855,7 @@ class HealthyBuddyApp:
 
                 route_map = {
                     "dashboard": self.show_dashboard,
+                    "dashboard_mentor": self.show_dashboard,
                     "profile": self.navigate_to_profile,
                     "aktivitas": self.navigate_to_aktivitas,
                     "progress": self.navigate_to_progress,
@@ -623,6 +864,8 @@ class HealthyBuddyApp:
                     "notifikasi": self.navigate_to_notifikasi,
                     "settings": self.navigate_to_settings,
                     "mentor": self.navigate_to_mentor,
+                    "mentor_bimbingan": self.show_mentor_bimbingan,
+                    "mentor_anak_didik": self.show_mentor_anak_didik,
                 }
 
                 self.current_route = None
@@ -639,24 +882,30 @@ class HealthyBuddyApp:
             self.logger.error(f"Error going back: {e}", exc_info=True)
             self.show_dashboard()
 
+    # ================================
+    # CALLBACK DARI AKTIVITAS
+    # ================================
     def _on_activity_saved(self, user_id: int):
-        """Called when AktivitasController signals that an activity was saved.
-        Refreshes progress and target views if they are open/registered.
+        """
+        Dipanggil saat AktivitasController memberi sinyal activity_saved.
+        Refresh progress dan target view kalau lagi terbuka.
         """
         try:
-            if hasattr(self, '_progress_controller_ref') and self._progress_controller_ref:
+            if self._progress_controller_ref:
                 try:
                     self._progress_controller_ref.applyProgressToUI(user_id)
                 except Exception:
                     pass
 
-            if hasattr(self, '_target_controller_ref') and self._target_controller_ref and hasattr(self, '_target_view_ref'):
+            if self._target_controller_ref and self._target_view_ref:
                 try:
-                    self._target_controller_ref.applyTargetsToUI(user_id, self._target_view_ref)
+                    self._target_controller_ref.applyTargetsToUI(
+                        user_id, self._target_view_ref
+                    )
                 except Exception:
                     pass
-                    
-            # Update dashboard cards juga
+
+            # Update juga kartu di dashboard user
             self._update_dashboard_cards()
         except Exception:
             pass
@@ -671,11 +920,19 @@ class HealthyBuddyApp:
             if user_data:
                 self.logger.info(f"Logging out user: {user_data['username']}")
 
+            # Reset navigation & shell
             self.navigation_history = []
             self.current_route = None
+
+            # reset shell user & mentor
             self.dashboard_shell = None
             self.dashboard_page = None
             self.dashboard_current_widget = None
+
+            self.mentor_shell = None
+            self.mentor_sidebar = None
+            self.mentor_dashboard = None
+            self.mentor_stack = None
 
             session_manager.destroy_session()
             self.show_login()
