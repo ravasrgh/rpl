@@ -4,91 +4,174 @@
 **Mata Kuliah:** IF2150 Rekayasa Perangkat Lunak  
 **Tahun Ajaran:** 2024/2025
 
+---
+
 ## Deskripsi Aplikasi
-Healthy Buddy adalah aplikasi desktop untuk membantu pengguna memantau, mengelola, dan meningkatkan gaya hidup sehat mereka dengan dukungan sistem mentoring.
+Healthy Buddy adalah aplikasi desktop yang membantu pengguna dalam memantau, mengelola, dan meningkatkan gaya hidup sehat melalui pencatatan aktivitas harian, visualisasi progres, serta sistem mentoring.
+
+Aplikasi ini dibangun dengan arsitektur **MVC (Model - View - Controller)** untuk memisahkan tanggung jawab antar komponen agar kode lebih terstruktur, mudah dikembangkan, dan lebih mudah dilakukan pemeliharaan.
+
+---
 
 ## Fitur Utama
-- 📊 Manajemen Profil Kesehatan
-- 🎯 Penetapan Target Harian
-- 📝 Pencatatan Aktivitas
-- 📈 Visualisasi Progress
-- 💡 Rekomendasi Personal
-- 👨‍🏫 Sistem Mentoring
+- 📊 Manajemen Profil Kesehatan  
+- 🎯 Penetapan Target Harian  
+- 📝 Pencatatan Aktivitas  
+- 📈 Visualisasi Progres  
+- 💡 Rekomendasi Personal  
+- 👨‍🏫 Sistem Mentoring  
+
+---
 
 ## Anggota Kelompok
-- 13524066 - Nathanael Gunawan
-- 13524070 - A. Fawwaz Azam Wicaksono
-- 13524076 - Fayyaz Akmal Lauda
-- 13524097 - Muhammad Faiz Alfada Dharma
-- 13524107 - Rava Khoman Tuah Saragih
+
+| NIM | Nama |
+|------|------|
+| 13524066 | Nathanael Gunawan |
+| 13524070 | A. Fawwaz Azam Wicaksono |
+| 13524076 | Fayyaz Akmal Lauda |
+| 13524097 | Muhammad Faiz Alfada Dharma |
+| 13524107 | Rava Khoman Tuah Saragih |
+
+---
+
+## Arsitektur MVC
+
+Aplikasi Healthy Buddy menggunakan pola desain **MVC (Model - View - Controller)**:
+
+- **Model**  
+  Menyimpan struktur data, validasi, dan logika bisnis.
+
+- **View**  
+  Menyediakan tampilan antarmuka pengguna (UI).
+
+- **Controller**  
+  Menghubungkan proses bisnis dengan antarmuka pengguna.
+
+- **Database**  
+  Menyimpan data pengguna dan aktivitas.
+
+---
+
+## Pembagian Tugas Berdasarkan MVC
+
+### View (UI / Frontend)
+Bertanggung jawab atas tampilan antarmuka dan pengalaman pengguna.
+
+- Fayyaz Akmal Lauda  
+- Nathanael Gunawan  
+
+### Model (Data & Logic)
+Bertanggung jawab atas struktur data dan proses bisnis.
+
+- Rava Khoman Tuah Saragih  
+- A. Fawwaz Azam Wicaksono  
+
+### Database & Controller
+Mengelola data dan menghubungkan Model ke View.
+
+- Muhammad Faiz Alfada Dharma  
+
+---
+
+## Modul yang Diimplementasi
+
+| Modul | Deskripsi | Penanggung Jawab |
+|--------|------------|-----------------|
+| Login & Authentication | Autentikasi pengguna | Faiz |
+| Profile Management | Data profil user | Rava, Azam |
+| Target Kesehatan | Penetapan target | Rava, Azam |
+| Aktivitas Harian | Pencatatan kegiatan | Rava, Azam |
+| Progress Visualization | Grafik kemajuan | Fayyaz, Nathanael |
+| Rekomendasi | Saran kesehatan | Rava, Azam |
+| Sistem Mentoring | Fitur mentor | Faiz |
+| Notifikasi | Pengingat aktivitas | Faiz |
+| Antarmuka UI | Desain UI | Fayyaz, Nathanael |
+
+---
 
 ## Prasyarat
-- Python 3.10 atau lebih tinggi
-- PyQt6
+
+- Python 3.10+
+- PyQt6 / Tkinter / Flet
 - SQLite3
+- Git
+
+---
 
 ## Instalasi
 
-### 1. Clone Repository
+### Clone Repository
 ```bash
 git clone <repository-url>
 cd IF2150-2025-K02-G08-HealthyBuddy
 ```
 
-### 2. Setup Virtual Environment
+### Buat Virtual Environment
 ```bash
 python -m venv venv
-# Windows:
+```
+
+### Aktifkan Environment
+```bash
+# Windows
 venv\Scripts\activate
-# Linux/Mac:
+
+# Linux / MacOS
 source venv/bin/activate
 ```
 
-### 3. Install Dependencies
+### Install Dependency
 ```bash
 pip install -r requirements.txt
 ```
 
-## Cara Menjalankan
+---
+
+## Menjalankan Aplikasi
+
 ```bash
 python src/main.py
 ```
 
-## Struktur Project
+---
+
+## Struktur Folder
+
 ```
 src/
-├── models/          # Domain models
-├── controllers/     # Business logic
-├── views/          # User interface
-├── database/       # Database management
-├── utils/          # Helper utilities
-└── config/         # Configuration files
+├── models/
+├── controllers/
+├── views/
+├── database/
+├── utils/
+└── config/
 ```
 
-## Daftar Modul yang Diimplementasi
-
-|          Modul         |          Deskripsi          |  PIC   |
-|------------------------|-----------------------------|--------|
-| Login & Authentication | Sistem login pengguna       | [Nama] |
-| Profile Management     | Manajemen profil kesehatan  | [Nama] |
-| Target Kesehatan       | Penetapan & tracking target | [Nama] |
-| Aktivitas Harian       | Pencatatan aktivitas        | [Nama] |
-| Progress Visualization | Visualisasi kemajuan        | [Nama] |
-| Rekomendasi            | Sistem rekomendasi personal | [Nama] |
-| Mentor System          | Sistem bimbingan mentor     | [Nama] |
-| Notifikasi             | Sistem notifikasi           | [Nama] |
-
+---
 
 ## Testing
+
 ```bash
 pytest tests/
 ```
 
+---
+
 ## Dokumentasi
-Dokumentasi lengkap tersedia di folder `doc/`:
-- DPPL (Deskripsi Perancangan Perangkat Lunak)
-- Screenshot UI
-- Manual Pengguna
+
+Folder dokumentasi:
+```
+doc/
+├── DPPL
+├── Screenshot
+└── Manual Pengguna
+```
+
+---
 
 ## Lisensi
-Software Engineering - ITB 2025
+
+Proyek ini digunakan untuk keperluan akademik  
+IF2150 Rekayasa Perangkat Lunak  
+Institut Teknologi Bandung – 2025
