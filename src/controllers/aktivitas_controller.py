@@ -140,6 +140,7 @@ class AktivitasController(QObject):
         
         # Lanjutkan proses menyimpan aktivitas
         aktivitas = Aktivitas()
+        # ... (sisa kode seperti di kode asli kamu)
         try:
             aktivitas.set_aktivitas(jenis, durasi, tanggal)
             if hasattr(aktivitas, "intensitas"):
