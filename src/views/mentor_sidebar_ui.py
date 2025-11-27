@@ -141,7 +141,7 @@ class MentorSidebarNavigation(QWidget):
         layout.setSpacing(10)
 
         logo_label = QLabel()
-        pixmap = QPixmap("assets/images/logo_program3.png")
+        pixmap = QPixmap("images/logo_program3.png")
         pixmap = pixmap.scaled(42, 42, Qt.AspectRatioMode.KeepAspectRatio, 
                               Qt.TransformationMode.SmoothTransformation)
         logo_label.setPixmap(pixmap)

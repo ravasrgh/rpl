@@ -79,7 +79,7 @@ class LoginUI(QWidget):
         card_layout.setSpacing(18)
 
         # ===== 1. Logo & Subtitle =====
-        image_path = r"assets\images\logo_program1.png" 
+        image_path = r"images\logo_program1.png" 
 
         logo_label = QLabel()
         logo_label.setAlignment(Qt.AlignmentFlag.AlignCenter)
