@@ -7,8 +7,8 @@ from PyQt6.QtWidgets import (
 from PyQt6.QtCore import Qt, pyqtSignal
 from PyQt6.QtGui import QFont
 
-from sidebar_ui import SidebarNavigation as Sidebar
-from components import BackButton
+from views.sidebar_ui import SidebarNavigation as Sidebar
+from views.components import BackButton
 
 
 class AktivitasUI(QWidget):
