@@ -443,9 +443,6 @@ class HealthyBuddyApp:
         self.show_dashboard()
 
     # ================================
-<<<<<<< HEAD
-    # DASHBOARD VIEW
-=======
     # HELPER: SIDEBAR HIGHLIGHT
     # ================================
 
@@ -483,7 +480,6 @@ class HealthyBuddyApp:
 
     # ================================
     # DASHBOARD VIEWS
->>>>>>> f397e8e17ce6b7161bba66558fe65ae5b05ff737
     # ================================
     def show_dashboard(self):
         """
@@ -603,14 +599,8 @@ class HealthyBuddyApp:
 
             if self.dashboard_shell:
                 self._show_in_dashboard(view)
-<<<<<<< HEAD
-                self.load_view(
-                    self.dashboard_shell, controller, route_name="aktivitas"
-                )
-=======
                 self._update_sidebar("aktivitas")
                 self.load_view(self.dashboard_shell, controller, route_name="aktivitas")
->>>>>>> f397e8e17ce6b7161bba66558fe65ae5b05ff737
             else:
                 self.load_view(view, controller, route_name="aktivitas")
 
@@ -644,14 +634,8 @@ class HealthyBuddyApp:
 
             if self.dashboard_shell:
                 self._show_in_dashboard(view)
-<<<<<<< HEAD
-                self.load_view(
-                    self.dashboard_shell, controller, route_name="progress"
-                )
-=======
                 self._update_sidebar("progress")
                 self.load_view(self.dashboard_shell, controller, route_name="progress")
->>>>>>> f397e8e17ce6b7161bba66558fe65ae5b05ff737
             else:
                 self.load_view(view, controller, route_name="progress")
 
@@ -732,14 +716,8 @@ class HealthyBuddyApp:
 
             if self.dashboard_shell:
                 self._show_in_dashboard(view)
-<<<<<<< HEAD
-                self.load_view(
-                    self.dashboard_shell, controller, route_name="rekomendasi"
-                )
-=======
                 self._update_sidebar("rekomendasi")
                 self.load_view(self.dashboard_shell, controller, route_name="rekomendasi")
->>>>>>> f397e8e17ce6b7161bba66558fe65ae5b05ff737
             else:
                 self.load_view(view, controller, route_name="rekomendasi")
 
@@ -763,14 +741,8 @@ class HealthyBuddyApp:
 
             if self.dashboard_shell:
                 self._show_in_dashboard(notifikasi_view)
-<<<<<<< HEAD
-                self.load_view(
-                    self.dashboard_shell, route_name="notifikasi", controller=None
-                )
-=======
                 self._update_sidebar("notifikasi")
                 self.load_view(self.dashboard_shell, route_name="notifikasi", controller=None)
->>>>>>> f397e8e17ce6b7161bba66558fe65ae5b05ff737
             else:
                 self.load_view(notifikasi_view, route_name="notifikasi")
 
