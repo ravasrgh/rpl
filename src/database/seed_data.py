@@ -78,6 +78,8 @@ def seed_targets(user1):
     t = Target()
     t.create(user1, "langkah", 10000, "User")
     t.create(user1, "kalori", 2000, "User")
+    t.create(user1, "waktu_tidur", 8, "User")
+    t.create(user1, "minum", 2, "User")
 
 def seed_aktivitas(user1):
     a = Aktivitas()

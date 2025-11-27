@@ -147,7 +147,7 @@ class ProgressUI(QWidget):
             }
             QHeaderView::section {
                 background-color: #2196F3;
-                color: white;
+                color: #212121;
                 padding: 18px 12px;
                 border: none;
                 border-bottom: 2px solid #1976D2;

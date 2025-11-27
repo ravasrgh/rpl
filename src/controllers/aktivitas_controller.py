@@ -1,12 +1,17 @@
 from typing import Optional
 from PyQt6.QtWidgets import QStackedWidget, QMessageBox
+from PyQt6.QtCore import QObject, pyqtSignal
 from models.aktivitas import Aktivitas
+from models.progress_data import ProgressData
 from utils.validator import ValidationError
 from utils.helpers import trim_string, safe_int, get_current_date
 from views.tambah_aktivitas_ui import TambahAktivitasUI
 
-class AktivitasController:
-    def __init__(self, aktivitas_UI, user_id):
+class AktivitasController(QObject):
+    activity_saved = pyqtSignal(int)
+
+    def __init__(self, aktivitas_UI, user_id=None):
+        super().__init__()
         self.UI = aktivitas_UI
         self.user_id: Optional[int] = user_id
         self.stack: Optional[QStackedWidget] = None
@@ -98,9 +103,22 @@ class AktivitasController:
             self.tampilkanError("Input aktivitas tidak lengkap")
             return
 
-        jenis = trim_string(data.get("type")).title() 
-        durasi = safe_int(data.get("duration"), default= 0)
-        intensitas = trim_string(data.get("intensity")) or "Sedang"
+        jenis = trim_string(data.get("type")).lower()
+        raw_duration = data.get("duration")
+        # interpret duration differently for certain types
+        if jenis == "minum":
+            # amount in ml
+            durasi = safe_int(raw_duration, default=0)
+            intensitas = None
+        elif jenis == "tidur":
+            # input as hours (float), convert to minutes
+            from utils.helpers import safe_float
+            hours = safe_float(raw_duration, default=0.0)
+            durasi = int(hours * 60)
+            intensitas = None
+        else:
+            durasi = safe_int(raw_duration, default=0)
+            intensitas = trim_string(data.get("intensity")) or "Sedang"
         catatan = trim_string(data.get("note")) or None
         tanggal = get_current_date() 
 
@@ -118,7 +136,21 @@ class AktivitasController:
 
             if self.simpanAktivitas(user_id, aktivitas):
                 if self.form_page:
-                    self.form_page.clear_form()
+                    try:
+                        self.form_page.clear_form()
+                    except Exception:
+                        pass
+
+                # sync aggregated progress for the date and notify listeners
+                try:
+                    self._sync_progress_for_date(user_id, tanggal)
+                except Exception:
+                    pass
+
+                try:
+                    self.activity_saved.emit(user_id)
+                except Exception:
+                    pass
 
                 self.kembaliKeList()
                 self.refresh_list()
@@ -180,6 +212,36 @@ class AktivitasController:
                 atr.get("kalori", 0) or 0,
                 atr.get("catatan", "") or "-"
             )
+
+    def _sync_progress_for_date(self, user_id: int, tanggal: str):
+        """Hitung agregat aktivitas untuk tanggal tertentu dan simpan ke tabel progress_data."""
+        if not user_id or not tanggal:
+            return
+
+        aktivitas_model = Aktivitas()
+        progress_model = ProgressData()
+
+        rows = aktivitas_model.get_by_date_range(user_id, tanggal, tanggal) or []
+        # ONLY aggregate durasi for olahraga (exercise), NOT tidur/minum
+        total_durasi = sum(r.get("durasi", 0) for r in rows if r.get("kategori") == "olahraga")
+        total_kalori = sum(r.get("kalori", 0) for r in rows if r.get("kalori") is not None and r.get("kategori") == "olahraga")
+
+        # check existing progress record
+        conn = progress_model.db.get_connection()
+        cur = conn.cursor()
+        cur.execute("SELECT progress_id FROM progress_data WHERE user_id = ? AND tanggal = ?", (user_id, tanggal))
+        existing = cur.fetchone()
+        if existing:
+            progress_id = existing[0]
+            try:
+                progress_model.update(progress_id, {"durasi": total_durasi, "kalori": total_kalori})
+            except Exception:
+                pass
+        else:
+            try:
+                progress_model.create(user_id=user_id, tanggal=tanggal, durasi=total_durasi, kalori=total_kalori)
+            except Exception:
+                pass
 
     def tampilkanError(self, msg: str):
         """ Menampilkan pesan error ke UI """

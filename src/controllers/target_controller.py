@@ -1,6 +1,7 @@
 from typing import Optional, Dict, Any, List
 from PyQt6.QtWidgets import QMessageBox, QStackedWidget
 from models.target import Target
+from models.aktivitas import Aktivitas
 from utils.helpers import trim_string, get_current_timestamp, safe_float
 from database import db_manager
 
@@ -94,10 +95,53 @@ class TargetController:
         order = ["langkah", "waktu_tidur", "minum", "kalori"]
         ui_list = []
 
+        # compute today's aggregates from aktivitas (durasi, kalori, tidur, minum)
+        aktivitas_model = Aktivitas()
+        today_rows = aktivitas_model.get_today_aktivitas(user_id) or []
+        
+        # Exercise durasi & kalori (kategori=olahraga)
+        total_durasi_olahraga = sum(r.get("durasi", 0) for r in today_rows if r.get("kategori") == "olahraga")
+        total_kalori = sum(r.get("kalori", 0) for r in today_rows if r.get("kalori") is not None and r.get("kategori") == "olahraga")
+        
+        # Tidur: convert minutes (durasi) to hours; also check value/unit
+        tidur_rows = [r for r in today_rows if r.get("jenis") == "tidur"]
+        total_tidur_hours = 0.0
+        for r in tidur_rows:
+            if r.get("unit") == "jam" and r.get("value") is not None:
+                total_tidur_hours += float(r.get("value", 0))
+            elif r.get("durasi") is not None:
+                # fallback: convert durasi (minutes) to hours
+                total_tidur_hours += float(r.get("durasi", 0)) / 60.0
+        
+        # Minum: sum value field (in ml), convert to liters
+        minum_rows = [r for r in today_rows if r.get("jenis") == "minum"]
+        total_minum_ml = sum(r.get("value", 0) for r in minum_rows)
+
         for jenis in order:
             rec = next((row for row in rows if row["jenis_target"] == jenis), None)
             target_val = rec["nilai"] if rec else 0
-            ui_list.append({"current": 0, "target": target_val})
+
+            # map jenis to a current measurable value
+            if jenis == "kalori":
+                current_val = total_kalori
+            elif jenis == "waktu_tidur":
+                # tidur target in hours
+                current_val = total_tidur_hours
+            elif jenis == "minum":
+                # minum target in liters
+                current_val = total_minum_ml / 1000.0
+            else:
+                # langkah and others currently not tracked by Aktivitas
+                current_val = 0
+
+            is_met = False
+            try:
+                if target_val is not None and float(target_val) > 0:
+                    is_met = float(current_val) >= float(target_val)
+            except Exception:
+                is_met = False
+
+            ui_list.append({"jenis": jenis, "current": current_val, "target": target_val, "is_met": is_met})
 
         if hasattr(target_ui, "update_target_data"):
             target_ui.update_target_data(ui_list)

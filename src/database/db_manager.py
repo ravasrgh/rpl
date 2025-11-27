@@ -45,6 +45,33 @@ class DatabaseManager:
             schema_sql = f.read()
             self._connection.executescript(schema_sql)
 
+        # ====== Migrations: add new columns to aktivitas if missing ======
+        try:
+            cur = self._connection.cursor()
+            cur.execute("PRAGMA table_info(aktivitas)")
+            cols = [r[1] for r in cur.fetchall()]
+            # add 'value' column to store numeric value for non-exercise activities (e.g., ml)
+            if 'value' not in cols:
+                try:
+                    cur.execute("ALTER TABLE aktivitas ADD COLUMN value REAL")
+                except Exception:
+                    pass
+            # add 'unit' column to store unit string (e.g., 'ml', 'jam', 'menit')
+            if 'unit' not in cols:
+                try:
+                    cur.execute("ALTER TABLE aktivitas ADD COLUMN unit TEXT")
+                except Exception:
+                    pass
+            # add 'kategori' column to mark 'olahraga' vs 'non_olahraga'
+            if 'kategori' not in cols:
+                try:
+                    cur.execute("ALTER TABLE aktivitas ADD COLUMN kategori TEXT")
+                except Exception:
+                    pass
+            self._connection.commit()
+        except Exception:
+            # keep init resilient
+            pass
         self._connection.commit()
         print(f"Database initialized at: {settings.DATABASE_PATH}")
 

@@ -65,7 +65,15 @@ class TargetCard(QFrame):
         self.nilai_label = QLabel(f"{current_str} / {target_str} {self.satuan}")
         self.nilai_label.setFont(QFont("Segoe UI", 18, QFont.Weight.Bold))
         self.nilai_label.setStyleSheet("color: #2196F3; padding: 4px 0px;")
-        layout.addWidget(self.nilai_label)
+        # put nilai + percent on same row
+        value_row = QHBoxLayout()
+        value_row.addWidget(self.nilai_label)
+        self.percent_label = QLabel("")
+        self.percent_label.setFont(QFont("Segoe UI", 14, QFont.Weight.Bold))
+        self.percent_label.setStyleSheet("color: #424242; padding-left: 12px;")
+        value_row.addWidget(self.percent_label)
+        value_row.addStretch()
+        layout.addLayout(value_row)
 
         # Progress bar
         self.progress_bar = QProgressBar()
@@ -131,6 +139,12 @@ class TargetCard(QFrame):
 
         current_str, target_str = self._format_values(self.nilai_current, self.nilai_target)
         self.nilai_label.setText(f"{current_str} / {target_str} {self.satuan}")
+        # show percent
+        try:
+            self.percent_label.setText(f"{persentase:.0f}%")
+        except Exception:
+            self.percent_label.setText("")
+
         self.sisa_label.setText(status)
         self.sisa_label.setStyleSheet(f"color: {color}; padding-top: 6px;")
 
@@ -220,11 +234,11 @@ class TargetUI(QWidget):
         desc.setStyleSheet("color: #616161; line-height: 1.6;")
         main_layout.addWidget(desc)
 
-        # ---------- Data Target ----------
+        # --- Data Target ---
         self.target_data = [
             {"jenis": "Langkah", "current": 8500, "target": 10000, "satuan": "langkah", "icon": "🚶"},
             {"jenis": "Tidur", "current": 7.5, "target": 8, "satuan": "jam", "icon": "😴"},
-            {"jenis": "Minum", "current": 2500, "target": 3000, "satuan": "ml", "icon": "💧"},
+            {"jenis": "Minum", "current": 2.5, "target": 3, "satuan": "liter", "icon": "💧"},
             {"jenis": "Kalori Terbakar", "current": 400, "target": 600, "satuan": "kkal", "icon": "🔥"},
         ]
 
@@ -366,6 +380,40 @@ class TargetUI(QWidget):
 
     def update_target_data(self, target_list):
         """Dipanggil controller untuk meng-update data target."""
-        for i, data in enumerate(target_list):
-            if i < len(self.cards):
-                self.cards[i].update_values(data["current"], data["target"])
+        # Create mapping of jenis -> card by matching jenis names
+        jenis_to_card = {}
+        for card in self.cards:
+            jenis_key = card.jenis.lower().replace(" ", "_").replace("kalori_terbakar", "kalori").replace("air_", "").replace("minum", "minum").replace("tidur", "waktu_tidur").replace("langkah", "langkah")
+            # Simpler: just use the lowercase and strip
+            jenis_simple = card.jenis.lower().strip()
+            jenis_to_card[jenis_simple] = card
+        
+        # Update cards by matching jenis
+        for data in target_list:
+            jenis = data.get("jenis", "").lower().strip()
+            # Map controller jenis names to card jenis names
+            if jenis == "langkah":
+                card = jenis_to_card.get("langkah")
+            elif jenis == "waktu_tidur":
+                card = jenis_to_card.get("tidur")
+            elif jenis == "minum":
+                card = jenis_to_card.get("minum")
+            elif jenis == "kalori":
+                card = jenis_to_card.get("kalori terbakar") or jenis_to_card.get("kalori")
+            else:
+                card = None
+            
+            if card:
+                # Update both values and satuan
+                card.nilai_current = data["current"]
+                card.nilai_target = data["target"]
+                # Also update satuan based on jenis
+                if jenis == "langkah":
+                    card.satuan = "langkah"
+                elif jenis == "waktu_tidur":
+                    card.satuan = "jam"
+                elif jenis == "minum":
+                    card.satuan = "liter"
+                elif jenis == "kalori":
+                    card.satuan = "kkal"
+                card._apply_progress()

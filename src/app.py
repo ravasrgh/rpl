@@ -53,6 +53,11 @@ class HealthyBuddyApp:
         self.logger = logger
         self.navigation_history = []  # Stack untuk navigasi back
         self.current_route = None  # Track rute saat ini
+        # optional refs to refresh views when aktivitas changes
+        self._progress_controller_ref = None
+        self._progress_view_ref = None
+        self._target_controller_ref = None
+        self._target_view_ref = None
 
     # ================================
     # INITIALIZATION
@@ -225,6 +230,46 @@ class HealthyBuddyApp:
                 dashboard.navigate_to_settings.connect(self.navigate_to_settings)
                 dashboard.sidebar.mentor_clicked.connect(self.navigate_to_mentor)
                 dashboard.logout_requested.connect(self.logout)
+                # set user name on dashboard
+                try:
+                    name = user_data.get('nama') or user_data.get('username')
+                    dashboard.set_user_name(name)
+                except Exception:
+                    pass
+
+                # Integrate targets -> populate dashboard cards with real values
+                try:
+                    tgt_ctrl = TargetController(target_ui=dashboard, edit_target_ui=None, stack=None)
+                    ui_list = tgt_ctrl.applyTargetsToUI(user_data['user_id'], None)
+                    # ui_list entries have jenis: langkah, waktu_tidur, minum, kalori
+                    for entry in ui_list:
+                        jenis = entry.get('jenis')
+                        cur = entry.get('current', 0) or 0
+                        tgt = entry.get('target', 0) or 0
+                        if jenis == 'langkah':
+                            try:
+                                dashboard.update_steps(int(cur), int(tgt))
+                            except Exception:
+                                pass
+                        elif jenis == 'minum':
+                            try:
+                                # cur is already in liters from target controller, convert to ml for display
+                                dashboard.update_water(int(cur * 1000), int(tgt * 1000))
+                            except Exception:
+                                pass
+                        elif jenis == 'waktu_tidur':
+                            # cur is already in hours from target controller, no conversion needed
+                            try:
+                                dashboard.update_sleep(round(cur, 1), round(tgt, 1) if tgt else 0)
+                            except Exception:
+                                pass
+                        elif jenis == 'kalori':
+                            try:
+                                dashboard.update_calories(int(cur), int(tgt))
+                            except Exception:
+                                pass
+                except Exception:
+                    pass
 
             self.load_view(dashboard, route_name="dashboard")
             self.logger.info(f"{dashboard_name} loaded successfully")
@@ -281,6 +326,11 @@ class HealthyBuddyApp:
             user_id = user["user_id"]
             view = AktivitasUI()
             controller = AktivitasController(view, user_id=user_id)
+            # listen to activity_saved events to refresh progress/targets
+            try:
+                controller.activity_saved.connect(self._on_activity_saved)
+            except Exception:
+                pass
             
             if hasattr(view, "back_clicked"):
                 view.back_clicked.connect(self.go_back)
@@ -306,6 +356,9 @@ class HealthyBuddyApp:
 
             view = ProgressUI()
             controller = ProgressController(view)
+            # cache refs so aktivitas events can refresh this view
+            self._progress_controller_ref = controller
+            self._progress_view_ref = view
             controller.applyProgressToUI(user_id)
 
             view.back_clicked.connect(self.go_back)
@@ -339,6 +392,9 @@ class HealthyBuddyApp:
             stack.setCurrentWidget(target_view)
 
             controller = TargetController(target_ui = target_view, edit_target_ui = edit_view, stack = stack)
+            # cache refs so aktivitas events can refresh targets
+            self._target_controller_ref = controller
+            self._target_view_ref = target_view
             controller.applyTargetsToUI(user_id, target_view)
 
             target_view.back_clicked.connect(self.go_back)
@@ -466,6 +522,25 @@ class HealthyBuddyApp:
         except Exception as e:
             self.logger.error(f"Error going back: {e}", exc_info=True)
             self.show_dashboard()
+
+    def _on_activity_saved(self, user_id: int):
+        """Called when AktivitasController signals that an activity was saved.
+        Refreshes progress and target views if they are open/registered.
+        """
+        try:
+            if hasattr(self, '_progress_controller_ref') and self._progress_controller_ref:
+                try:
+                    self._progress_controller_ref.applyProgressToUI(user_id)
+                except Exception:
+                    pass
+
+            if hasattr(self, '_target_controller_ref') and self._target_controller_ref and hasattr(self, '_target_view_ref'):
+                try:
+                    self._target_controller_ref.applyTargetsToUI(user_id, self._target_view_ref)
+                except Exception:
+                    pass
+        except Exception:
+            pass
 
     # ================================
     # LOGOUT

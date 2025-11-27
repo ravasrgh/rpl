@@ -152,7 +152,7 @@ class TambahAktivitasUI(QWidget):
         self.type_group = QButtonGroup(self)
         self.type_group.setExclusive(True) 
         
-        activity_types = ["Lari", "Jalan", "Berenang", "Bersepeda", "Lainnya"]
+        activity_types = ["Lari", "Jalan", "Berenang", "Bersepeda", "Tidur", "Minum", "Lainnya"]
         for i, name in enumerate(activity_types):
             btn = QPushButton(name)
             btn.setCheckable(True)
@@ -182,6 +182,24 @@ class TambahAktivitasUI(QWidget):
         
         type_layout.addStretch()
         self.content_layout.addLayout(type_layout)
+        # connect to update duration label/placeholder when type changes
+        for btn in self.type_group.buttons():
+            btn.clicked.connect(self._on_type_changed)
+
+    def _on_type_changed(self):
+        btn = self.type_group.checkedButton()
+        t = btn.text() if btn else None
+        # change durasi label/placeholder based on type
+        if hasattr(self, 'lbl_dur'):
+            if t == 'Minum':
+                self.lbl_dur.setText('Jumlah (ml)')
+                self.inp_dur.setPlaceholderText('Contoh: 2500')
+            elif t == 'Tidur':
+                self.lbl_dur.setText('Durasi (Jam)')
+                self.inp_dur.setPlaceholderText('Contoh: 7.5')
+            else:
+                self.lbl_dur.setText('Durasi (Menit)')
+                self.inp_dur.setPlaceholderText('Contoh: 30')
 
     def create_intensity_section(self):
         lbl_int = QLabel("Intensitas")

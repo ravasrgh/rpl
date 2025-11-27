@@ -20,6 +20,10 @@ class Aktivitas(BaseModel):
         self.tanggal: Optional[str] = None
         self.intensitas: Optional[str] = None
         self.catatan: Optional[str] = None
+        # new fields (migration adds these columns)
+        self.value: Optional[float] = None
+        self.unit: Optional[str] = None
+        self.kategori: Optional[str] = None
         self.created_at: Optional[str] = None
 
     def get_table_name(self) -> str:
@@ -33,6 +37,9 @@ class Aktivitas(BaseModel):
             'user_id': self.user_id,
             'jenis': self.jenis,
             'durasi': self.durasi,
+            'value': self.value,
+            'unit': self.unit,
+            'kategori': self.kategori,
             'tanggal': self.tanggal,
             'intensitas': self.intensitas,
             'catatan': self.catatan,
@@ -45,6 +52,9 @@ class Aktivitas(BaseModel):
         self.user_id = data.get('user_id')
         self.jenis = data.get('jenis')
         self.durasi = data.get('durasi')
+        self.value = data.get('value')
+        self.unit = data.get('unit')
+        self.kategori = data.get('kategori')
         self.tanggal = data.get('tanggal')
         self.intensitas = data.get('intensitas')
         self.catatan = data.get('catatan')
@@ -68,7 +78,7 @@ class Aktivitas(BaseModel):
         validator.validate_date_format(self.tanggal, "Tanggal aktivitas")
 
         # Validasi jenis aktivitas
-        jenis_valid = ['lari', 'bersepeda', 'berenang', 'jalan', 'lainnya']
+        jenis_valid = ['lari', 'bersepeda', 'berenang', 'jalan', 'lainnya', 'tidur', 'minum']
         if self.jenis.lower() not in jenis_valid:
             self.jenis = 'lainnya'
 
@@ -85,6 +95,12 @@ class Aktivitas(BaseModel):
         self.jenis = jenis.strip().lower()
         self.durasi = durasi
         self.tanggal = tanggal.strip()
+        # set kategori based on jenis
+        olahraga_types = {'lari', 'bersepeda', 'berenang', 'jalan', 'lainnya'}
+        if self.jenis in olahraga_types:
+            self.kategori = 'olahraga'
+        else:
+            self.kategori = 'non_olahraga'  # tidur, minum, etc.
 
         # Validasi
         self.validate()
@@ -97,6 +113,8 @@ class Aktivitas(BaseModel):
         return {
             'jenis': self.jenis,
             'durasi': self.durasi,
+            'value': self.value,
+            'unit': self.unit,
             'tanggal': self.tanggal,
             'intensitas': self.intensitas,
             'catatan': self.catatan
@@ -135,6 +153,9 @@ class Aktivitas(BaseModel):
             'user_id': self.user_id,
             'jenis': self.jenis,
             'durasi': self.durasi,
+            'value': self.value,
+            'unit': self.unit,
+            'kategori': self.kategori,
             'tanggal': self.tanggal,
             'intensitas': self.intensitas,
             'catatan': self.catatan
