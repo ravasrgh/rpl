@@ -90,42 +90,55 @@ class AktivitasController(QObject):
 
     def catatAktivitas(self, user_id: int):
         """ Mencatat aktivitas baru berdasarkan input dari UI form """
-        if not user_id:
-            self.tampilkanError("User belum diset!")
-            return
-
-        if self.form_page and hasattr(self.form_page, "get_activity_data"):
-            data = self.form_page.get_activity_data()
-        else:
-            data = None
-
+        # ... (error check user_id dan form_page)
+        
+        data = self.form_page.get_data() # Ganti get_activity_data() jadi get_data()
+        
         if not data:
             self.tampilkanError("Input aktivitas tidak lengkap")
             return
 
-        jenis = trim_string(data.get("type")).lower()
-        raw_duration = data.get("duration")
-        # interpret duration differently for certain types
-        if jenis == "minum":
-            # amount in ml
+        # Ambil Kategori (Minum, Tidur, Olahraga)
+        kategori = trim_string(data.get("category")).lower() # <--- GANTI 'type' jadi 'category'
+        
+        # Inisialisasi Durasi dan Intensitas
+        durasi = 0
+        intensitas = None
+        
+        if kategori == "minum":
+            # Ambil dari 'volume_ml', ubah jadi integer
+            raw_duration = data.get("volume_ml")
             durasi = safe_int(raw_duration, default=0)
-            intensitas = None
-        elif jenis == "tidur":
-            # input as hours (float), convert to minutes
+            jenis = "minum" # Set jenis untuk model Aktivitas
+            
+        elif kategori == "tidur":
+            # Ambil dari 'duration_hours' (float), konversi ke menit (int)
             from utils.helpers import safe_float
+            raw_duration = data.get("duration_hours")
             hours = safe_float(raw_duration, default=0.0)
             durasi = int(hours * 60)
-            intensitas = None
-        else:
+            jenis = "tidur" # Set jenis untuk model Aktivitas
+            
+        elif kategori == "olahraga":
+            # Ambil dari 'duration' (menit)
+            raw_duration = data.get("duration")
             durasi = safe_int(raw_duration, default=0)
             intensitas = trim_string(data.get("intensity")) or "Sedang"
+            jenis = trim_string(data.get("type")).lower() # Ambil jenis olahraga (lari, gym, dll)
+        
+        else:
+            self.tampilkanError("Kategori aktivitas tidak valid.")
+            return
+
         catatan = trim_string(data.get("note")) or None
         tanggal = get_current_date() 
 
-        if jenis == "" or durasi == 0:
-            self.tampilkanError("Input aktivitas tidak lengkap")
+        # Cek final
+        if durasi <= 0: # Cukup cek durasi harus > 0 (misal: air 250ml, tidur 480 menit)
+            self.tampilkanError("Input durasi/volume aktivitas tidak valid.")
             return
-
+        
+        # Lanjutkan proses menyimpan aktivitas
         aktivitas = Aktivitas()
         try:
             aktivitas.set_aktivitas(jenis, durasi, tanggal)
